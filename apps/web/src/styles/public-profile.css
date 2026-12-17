@@ -1,0 +1,226 @@
+/* Profile: public page */
+.public-profile-page {
+      min-height: 100vh;
+      padding: 34px 20px;
+      background: radial-gradient(ellipse at 50% -20%, #42215d, transparent 55%), #10091f;
+      color: #f1eafb;
+      font-family: 'DM Sans', sans-serif
+}
+
+.public-profile-back {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border: 0;
+      background: none;
+      color: #d5bfeb;
+      font: 500 13px 'DM Sans';
+      cursor: pointer;
+      margin: 0 auto 22px;
+      max-width: 760px;
+      width: 100%
+}
+
+.public-profile-card {
+      max-width: 760px;
+      margin: auto;
+      border: 1px solid #3b2852;
+      border-radius: 16px;
+      background: #1b1230;
+      overflow: hidden;
+      box-shadow: 0 16px 50px #08051055
+}
+
+.public-profile-cover {
+      height: 150px;
+      background: radial-gradient(circle at 75% 0, #b449cf77, transparent 38%), linear-gradient(120deg, #351750, #58317a 60%, #293568)
+}
+
+.public-profile-main {
+      padding: 0 30px 30px
+}
+
+.public-profile-avatar {
+      height: 94px;
+      width: 94px;
+      margin-top: -47px;
+      border: 5px solid #1b1230;
+      border-radius: 28px;
+      background: linear-gradient(145deg, #a75ee4, #527cd5);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font: 700 26px 'Space Grotesk';
+      overflow: hidden
+}
+
+.public-profile-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover
+}
+
+.public-profile-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      margin-top: 14px
+}
+
+.public-profile-heading h1 {
+      font: 600 25px 'Space Grotesk';
+      margin: 0
+}
+
+.public-profile-heading p {
+      font-size: 12px;
+      color: #b8a8c9;
+      margin: 5px 0 0
+}
+
+.public-profile-location {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: #c4b4d4
+}
+
+.public-profile-about {
+      border-top: 1px solid #38264f;
+      margin-top: 24px;
+      padding-top: 18px
+}
+
+.public-profile-about h2 {
+      font: 600 13px 'Space Grotesk';
+      margin: 0 0 9px
+}
+
+.public-profile-about p {
+      font-size: 13px;
+      line-height: 1.7;
+      color: #d0c3df;
+      margin: 0
+}
+
+.public-profile-skills {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap
+}
+
+.public-profile-skills span {
+      padding: 6px 9px;
+      border: 1px solid #51376c;
+      background: #2b1c40;
+      border-radius: 20px;
+      color: #dec8f2;
+      font-size: 10px
+}
+
+.public-profile-links {
+      display: flex;
+      gap: 9px;
+      flex-wrap: wrap;
+      border-top: 1px solid #38264f;
+      margin-top: 22px;
+      padding-top: 17px
+}
+
+.public-profile-links a {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid #49315f;
+      border-radius: 6px;
+      padding: 8px 10px;
+      color: #dbc2f4;
+      text-decoration: none;
+      font-size: 11px
+}
+
+.public-profile-links a:hover {
+      background: #302044
+}
+
+@media(max-width:560px) {
+      .public-profile-page {
+            padding: 22px 13px
+      }
+
+      .public-profile-cover {
+            height: 120px
+      }
+
+      .public-profile-main {
+            padding: 0 18px 22px
+      }
+
+      .public-profile-heading {
+            align-items: flex-start;
+            flex-direction: column
+      }
+
+      .public-profile-heading h1 {
+            font-size: 22px
+      }
+}
+
+.public-profile-page {
+      background: radial-gradient(ellipse at 50% -20%, #174466, transparent 55%), #071724;
+      color: #f1f7fa
+}
+
+.public-profile-back {
+      color: #b9d8ea
+}
+
+.public-profile-card {
+      border-color: #29495f;
+      background: #0d2232;
+      box-shadow: 0 16px 45px #020c1455
+}
+
+.public-profile-cover {
+      background: radial-gradient(circle at 75% 0, #3b8dbb66, transparent 40%), linear-gradient(120deg, #10334c, #1d5b80 60%, #12334b)
+}
+
+.public-profile-avatar {
+      border-color: #0d2232;
+      background: linear-gradient(145deg, #347faf, #245578)
+}
+
+.public-profile-heading p,
+.public-profile-location {
+      color: #adc3d0
+}
+
+.public-profile-about {
+      border-color: #29495f
+}
+
+.public-profile-about p {
+      color: #d0dfe7
+}
+
+.public-profile-skills span {
+      border-color: #365e76;
+      background: #123249;
+      color: #d2e8f4
+}
+
+.public-profile-links {
+      border-color: #29495f
+}
+
+.public-profile-links a {
+      border-color: #34566d;
+      color: #c9e1ed
+}
+
+.public-profile-links a:hover {
+      background: #15364b
+}
+.public-profile-page{background:linear-gradient(180deg,#f5f3f9,#faf9fc 360px);color:#29283f}.public-profile-back{color:#62598a}.public-profile-card{border-color:#e6e3ed;background:#fff;box-shadow:0 10px 30px #2923450c}.public-profile-cover{background:linear-gradient(115deg,#e9e5f2,#dcd6eb 60%,#eeeaf5)}.public-profile-avatar{border-color:#fff;background:#65589d}.public-profile-heading p,.public-profile-location{color:#77758a}.public-profile-about{border-color:#eceaf1}.public-profile-about p{color:#5d5b70}.public-profile-skills span{border-color:#e2deec;background:#f2f0f7;color:#62588e}.public-profile-links{border-color:#eceaf1}.public-profile-links a{border-color:#e1deea;color:#60578a}.public-profile-links a:hover{background:#f3f1f8}

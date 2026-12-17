@@ -1,0 +1,99 @@
+/* Brand and logo */
+.brand {
+      color: #fff;
+}
+
+.brand-wordmark,
+.brand .brand-light,
+.footer-wordmark {
+      color: #fff;
+}
+
+.brand-wordmark,
+.brand .brand-light {
+      font-weight: 700;
+}
+
+.brand i {
+      display: none;
+}
+
+.brand-mark-image {
+      width: 36px;
+      height: 36px;
+      flex: none;
+      display: block;
+      border: 0;
+      border-radius: 0;
+      overflow: visible;
+      transform: none;
+      background: transparent;
+}
+
+.brand-mark-image img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: contain;
+      object-position: center;
+}
+
+.core-logo-image {
+      width: 108px;
+      height: 108px;
+      object-fit: contain;
+      object-position: center;
+      filter: drop-shadow(0 12px 24px #090d2b55);
+}
+
+.auth-top {
+      margin-left: min(-24px, calc((1160px - 100vw) / 2));
+      margin-right: min(-24px, calc((1160px - 100vw) / 2));
+      padding-left: max(24px, calc((100vw - 1160px) / 2));
+      padding-right: max(24px, calc((100vw - 1160px) / 2));
+      background: #171b47;
+      border-bottom-color: rgba(255, 255, 255, 0.12);
+}
+
+.auth-screen .auth-brand,
+.auth-screen .auth-brand .brand-wordmark,
+.auth-screen .auth-back {
+      color: #fff;
+}
+
+.auth-back {
+      opacity: 0.8;
+}
+
+.app-sidebar .app-brand {
+      margin-bottom: 16px;
+      padding: 10px 9px;
+      border-radius: 8px;
+      background: #171b47;
+      color: #fff;
+}
+
+.app-sidebar .app-brand .brand-wordmark {
+      color: #fff;
+}
+
+@media (max-width: 560px) {
+      .brand-mark-image {
+            width: 32px;
+            height: 32px;
+      }
+
+      .core-logo-image {
+            width: 84px;
+            height: 84px;
+      }
+}
+
+@media (max-width: 620px) {
+      .auth-top {
+            margin-left: -18px;
+            margin-right: -18px;
+            padding-left: 18px;
+            padding-right: 18px;
+      }
+}

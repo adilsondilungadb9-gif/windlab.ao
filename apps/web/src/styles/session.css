@@ -1,0 +1,9 @@
+/* Session loading state */
+.auth-loading {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: #f3f4f8;
+      color: #6d7590;
+      font: 12px var(--font-sans);
+}

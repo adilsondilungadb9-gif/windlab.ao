@@ -1,0 +1,11 @@
+/* Logout feedback */
+.logout-error {
+      margin: 0 2px 5px;
+      padding: 7px 8px;
+      border: 1px solid #f0d1d4;
+      border-radius: 5px;
+      background: #fff3f3;
+      color: #a54750;
+      font-size: 9px;
+      line-height: 1.5;
+}

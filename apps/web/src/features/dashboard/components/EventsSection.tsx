@@ -1,0 +1,24 @@
+import { useState } from 'react'
+import { ArrowRight, CalendarDays, MapPin, Plus, X } from 'lucide-react'
+import type { AuthUser } from '@windlab/shared'
+import type { CommunityEvent, EventDraft } from '../hooks/useEvents'
+
+const emptyDraft: EventDraft = { title: '', description: '', startsAt: '', location: '', meetingUrl: '', category: '' }
+const eventDate = (value: string) => new Intl.DateTimeFormat('pt-AO', { dateStyle: 'full', timeStyle: 'short' }).format(new Date(value))
+
+export default function EventsSection({ user, events, loading, saving, error, onRegister, onCreate }: {
+  user: AuthUser; events: CommunityEvent[]; loading: boolean; saving: boolean; error: string
+  onRegister: (event: CommunityEvent) => Promise<void>; onCreate: (draft: EventDraft) => Promise<boolean>
+}) {
+  const [modalOpen, setModalOpen] = useState(false)
+  const [draft, setDraft] = useState(emptyDraft)
+  const isAdmin = user.role === 'ADMIN'
+  const submit = async () => {
+    if (await onCreate(draft)) { setDraft(emptyDraft); setModalOpen(false) }
+  }
+
+  return <section className="section-view"><div className="events-title-row"><div className="section-view-title"><span className="welcome-kicker">APRENDE E CONECTA-TE</span><h2>Actividades WindLab</h2><p>Encontros, conversas e momentos para crescer em conjunto.</p></div>{isAdmin && <button className="button button-primary project-create-action" onClick={() => setModalOpen(true)}><Plus size={15} /> Criar evento</button>}</div>
+    {error && <div className="empty-state" role="alert">{error}</div>}{loading ? <div className="empty-state" role="status">A carregar actividades...</div> : events.length ? <div className="event-list">{events.map((event) => <article className="event-row" key={event.id}><div className="event-date"><CalendarDays size={18} /></div><div className="event-details"><span className="event-category-label">{event.category}</span><h3>{event.title}</h3><small>{eventDate(event.startsAt)}</small><p>{event.description}</p><div className="event-meta">{event.location && <span><MapPin size={13} />{event.location}</span>}<span>{event.registrationsCount} inscriç{event.registrationsCount === 1 ? 'ão' : 'ões'}</span></div></div><div className="event-actions">{event.meetingUrl && <a href={event.meetingUrl} target="_blank" rel="noreferrer" className="outline-action">Abrir ligação <ArrowRight size={14} /></a>}<button className={`outline-action ${event.registeredByMe ? 'event-registered' : ''}`} onClick={() => void onRegister(event)}>{event.registeredByMe ? 'Cancelar inscrição' : 'Tenho interesse'} <ArrowRight size={14} /></button></div></article>)}</div> : <div className="empty-state">Ainda não há actividades futuras.{isAdmin ? ' Cria o primeiro evento para a comunidade.' : ''}</div>}
+    {modalOpen && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) setModalOpen(false) }}><section className="compose-modal project-modal" role="dialog" aria-modal="true" aria-labelledby="event-modal-title"><div className="modal-heading"><h2 id="event-modal-title">Criar evento</h2><button className="icon-button" onClick={() => setModalOpen(false)} aria-label="Fechar" disabled={saving}><X size={18} /></button></div><div className="project-form"><label>Nome do evento<input autoFocus maxLength={160} value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} placeholder="Ex.: Meetup WindLab" /></label><label>Descrição<textarea maxLength={5000} value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} placeholder="O que vai acontecer neste evento?" /></label><div className="project-form-row"><label>Data e hora<input type="datetime-local" value={draft.startsAt} onChange={(event) => setDraft({ ...draft, startsAt: event.target.value })} /></label><label>Categoria<input maxLength={80} value={draft.category} onChange={(event) => setDraft({ ...draft, category: event.target.value })} placeholder="Ex.: Workshop" /></label></div><div className="project-form-row"><label>Localização<input maxLength={200} value={draft.location} onChange={(event) => setDraft({ ...draft, location: event.target.value })} placeholder="Online ou Luanda" /></label><label>Ligação do evento<input type="url" maxLength={500} value={draft.meetingUrl} onChange={(event) => setDraft({ ...draft, meetingUrl: event.target.value })} placeholder="https://..." /></label></div>{error && <div className="form-error" role="alert">{error}</div>}<div className="modal-bottom"><span>O evento será publicado como próximo.</span><button className="button button-primary" disabled={saving || !draft.title || !draft.description || !draft.startsAt || !draft.category} onClick={() => void submit()}>{saving ? 'A guardar...' : 'Publicar evento'} <Plus size={15} /></button></div></div></section></div>}
+  </section>
+}

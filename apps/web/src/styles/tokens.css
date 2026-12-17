@@ -1,0 +1,39 @@
+/* Design tokens */
+:root {
+      /* Typography */
+      --font-sans: 'DM Sans', sans-serif;
+      --font-display: 'Space Grotesk', sans-serif;
+
+      /* Landing / global */
+      --color-bg: #10162d;
+      --color-surface: #171b47;
+      --color-text: #f5f6ff;
+      --color-muted: #a7aec9;
+      --color-accent: #8493ff;
+      --color-line: rgba(255, 255, 255, 0.12);
+
+      /* Dashboard / neutral UI */
+      --dashboard-bg: #f5f6fa;
+      --dashboard-surface: #ffffff;
+      --dashboard-text: #22263b;
+      --dashboard-muted: #858ba0;
+      --dashboard-line: #e9eaf0;
+      --dashboard-accent: #5665bd;
+
+      /* Spacing */
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-5: 20px;
+      --space-6: 24px;
+      --space-8: 32px;
+
+      /* Radii */
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 16px;
+
+      /* Shadows */
+      --shadow-card: 0 8px 30px rgba(32, 44, 84, 0.06);
+}
