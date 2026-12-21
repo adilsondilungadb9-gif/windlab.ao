@@ -6,7 +6,7 @@ const rootDir = fileURLToPath(new URL('../../', import.meta.url))
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, rootDir, '')
-  const apiPort = env.API_PORT || '4000'
+  const apiPort = env.API_PORT || '4202'
 
   return {
     plugins: [react()],

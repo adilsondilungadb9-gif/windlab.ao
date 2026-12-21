@@ -6,7 +6,7 @@ import type { PostComment } from '../dashboard.types'
 import { apiRequest } from '../../../services/apiClient'
 import { initials, postTime } from '../dashboard.utils'
 
-export default function PostComments({ postId, user, onCommentAdded }: { postId: string; user: AuthUser; onCommentAdded: (postId: string) => void }) {
+export default function PostComments({ postId, user, photoUrl, onCommentAdded }: { postId: string; user: AuthUser; photoUrl?: string | null; onCommentAdded: (postId: string) => void }) {
   const [comments, setComments] = useState<PostComment[]>([])
   const [content, setContent] = useState('')
   const [loading, setLoading] = useState(true)
@@ -40,5 +40,59 @@ export default function PostComments({ postId, user, onCommentAdded }: { postId:
     } finally { setSaving(false) }
   }
 
-  return <section className="post-comments" aria-label="Comentários"><div className="comments-list">{loading ? <p className="comments-feedback">A carregar comentários...</p> : comments.length ? comments.map((comment) => <article className="comment-item" key={comment.id}><div className="avatar">{comment.author.photoUrl ? <img src={comment.author.photoUrl} alt="" /> : initials(comment.author.fullName)}</div><div className="comment-body"><div className="comment-meta"><b>{comment.author.fullName}</b><span>{postTime(comment.createdAt)}</span></div><p>{comment.content}</p></div></article>) : <p className="comments-feedback">Ainda não há comentários. Inicia a conversa.</p>}{error && <p className="comments-error" role="alert">{error}</p>}</div><form className="comment-form" onSubmit={submit}><div className="avatar avatar-user">{initials(name)}</div><input value={content} onChange={(event) => setContent(event.target.value)} maxLength={2000} placeholder="Escreve um comentário..." aria-label="Escreve um comentário" /><button aria-label="Enviar comentário" disabled={!content.trim() || saving}>{saving ? '...' : <Send size={15} />}</button></form></section>
+  return (
+    <section className="post-comments" aria-label="Comentários">
+      <div className="comments-list">
+        {loading ? (
+          <p className="comments-feedback">A carregar comentários...</p>
+        ) : comments.length ? (
+          comments.map((comment) => (
+            <article className="comment-item" key={comment.id}>
+              <button
+                className="profile-avatar-link"
+                aria-label={`Ver perfil de ${comment.author.fullName}`}
+                onClick={() => { window.location.hash = `#/members/${encodeURIComponent(comment.author.username)}` }}
+              >
+                <span className="avatar">
+                  {comment.author.photoUrl ? <img src={comment.author.photoUrl} alt="" /> : initials(comment.author.fullName)}
+                </span>
+              </button>
+              <div className="comment-body">
+                <div className="comment-meta">
+                  <button
+                    className="comment-author-link"
+                    onClick={() => { window.location.hash = `#/members/${encodeURIComponent(comment.author.username)}` }}
+                  >
+                    {comment.author.fullName}
+                  </button>
+                  <span>{postTime(comment.createdAt)}</span>
+                </div>
+                <p>{comment.content}</p>
+              </div>
+            </article>
+          ))
+        ) : (
+          <p className="comments-feedback">Ainda não há comentários. Inicia a conversa.</p>
+        )}
+        {error && <p className="comments-error" role="alert">{error}</p>}
+      </div>
+      <form className="comment-form" onSubmit={submit}>
+        <div className="avatar avatar-user">
+          {photoUrl ? <img src={photoUrl} alt="" /> : initials(name)}
+        </div>
+        <div className="comment-input-wrap">
+          <input
+            value={content}
+            onChange={(event) => setContent(event.target.value)}
+            maxLength={2000}
+            placeholder="Escreve um comentário..."
+            aria-label="Escreve um comentário"
+          />
+          <button type="submit" aria-label="Enviar comentário" disabled={!content.trim() || saving}>
+            {saving ? '...' : <Send size={16} />}
+          </button>
+        </div>
+      </form>
+    </section>
+  )
 }

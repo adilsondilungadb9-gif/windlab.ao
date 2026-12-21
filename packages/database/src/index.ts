@@ -1,6 +1,6 @@
-export { Prisma, PrismaClient } from '../generated/client/index.js'
+export { Prisma, PrismaClient } from '../generated/prisma/index.js'
 
-import { PrismaClient } from '../generated/client/index.js'
+import { PrismaClient } from '../generated/prisma/index.js'
 
 const globalForPrisma = globalThis as unknown as { windlabPrisma?: PrismaClient }
 

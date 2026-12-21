@@ -1,0 +1,2 @@
+ALTER TABLE "Event" ADD COLUMN "paymentExpress" VARCHAR(40), ADD COLUMN "paymentIban" VARCHAR(80);
+ALTER TABLE "EventRegistration" ADD COLUMN "fullName" VARCHAR(160), ADD COLUMN "email" VARCHAR(254), ADD COLUMN "phone" VARCHAR(40), ADD COLUMN "notes" VARCHAR(1000);

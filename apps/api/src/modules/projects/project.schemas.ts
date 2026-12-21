@@ -3,6 +3,7 @@ import { z } from 'zod'
 export const createProjectSchema = z.object({
   name: z.string().trim().min(3).max(120),
   description: z.string().trim().min(10).max(5000),
+  coverData: z.string().max(3_000_000).regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/).optional(),
   category: z.string().trim().min(2).max(80),
   status: z.enum(['IDEA', 'IN_PROGRESS', 'PAUSED', 'COMPLETED']).default('IDEA'),
   collaboratorsWanted: z.number().int().min(0).max(30).default(0),

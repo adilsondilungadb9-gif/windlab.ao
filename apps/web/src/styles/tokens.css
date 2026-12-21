@@ -36,4 +36,42 @@
 
       /* Shadows */
       --shadow-card: 0 8px 30px rgba(32, 44, 84, 0.06);
+
+      /* WindLab UI system: derived from the existing brand palette. */
+      --og-surface-1: color-mix(in srgb, var(--color-surface) 88%, transparent);
+      --og-surface-2: color-mix(in srgb, var(--color-surface) 96%, var(--color-bg));
+      --og-surface-muted: color-mix(in srgb, var(--color-bg) 82%, var(--color-surface));
+      --og-surface-hover: color-mix(in srgb, var(--color-surface) 88%, white 12%);
+      --og-border-subtle: color-mix(in srgb, var(--color-line) 65%, transparent);
+      --og-border-default: var(--color-line);
+      --og-border-strong: color-mix(in srgb, var(--color-line) 60%, var(--color-text));
+      --og-border-accent: var(--color-accent);
+      --og-shadow-glass: 0 8px 32px rgba(3, 5, 18, 0.18), inset 0 1px 0 rgba(255,255,255,.035);
+      --og-shadow-card: 0 2px 8px rgba(3, 5, 18, .12), 0 1px 2px rgba(3, 5, 18, .10);
+      --og-shadow-floating: 0 12px 24px -4px rgba(3, 5, 18, .28);
+      --og-blur-glass: 20px;
+      --og-blur-bar: 16px;
+      --og-space-1: 4px;
+      --og-space-2: 8px;
+      --og-space-3: 12px;
+      --og-space-4: 16px;
+      --og-space-5: 20px;
+      --og-space-6: 24px;
+      --og-space-7: 32px;
+      --og-space-8: 48px;
+      --og-radius-sm: 8px;
+      --og-radius-md: 14px;
+      --og-radius-lg: 20px;
+      --og-radius-pill: 999px;
+      --og-fs-eyebrow: 11px;
+      --og-fs-meta: 12px;
+      --og-fs-body: 14px;
+      --og-fs-h3: 16px;
+      --og-fs-h2: 22px;
+      --og-fs-h1: clamp(24px, 3vw, 32px);
+      --og-lh-tight: 1.25;
+      --og-lh-normal: 1.55;
+      --og-ease: cubic-bezier(.2,.8,.2,1);
+      --og-duration-fast: 150ms;
+      --og-duration-base: 220ms;
 }

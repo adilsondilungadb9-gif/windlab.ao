@@ -1,0 +1,18 @@
+.app-shell .post-options { position: relative; flex: none; }
+.app-shell .post-options .post-more { display: grid; place-items: center; width: 32px; height: 32px; }
+.app-shell .post-options-menu {
+  position: absolute; top: calc(100% + 4px); right: 0; z-index: 5;
+  display: grid; min-width: 190px; padding: 5px;
+  background: var(--wl-panel, #fff); border: 1px solid var(--wl-line, #ddd);
+  border-radius: 12px; box-shadow: 0 10px 28px #0002;
+}
+.app-shell .post-options-menu button {
+  display: flex; align-items: center; gap: 9px; padding: 9px 10px;
+  border: 0; border-radius: 8px; background: transparent; color: var(--wl-ink, #222);
+  text-align: left; font-size: 13px;
+}
+.app-shell .post-options-menu button:hover { background: var(--wl-soft, #f1f1f3); }
+.app-shell .post-option-delete { color: #b42318 !important; }
+.app-shell .post-action-dialog input { width: 100%; min-width: 0; padding: 9px; border: 1px solid #ccc; border-radius: 8px; }
+.app-shell .post-action-message { margin: 8px 0 0; color: var(--wl-muted, #555); font-size: 12px; }
+.app-shell .post-card { scroll-margin-top: 80px; }

@@ -14,10 +14,23 @@ const children = ['dev:api', 'dev:web'].map((script) => {
 })
 
 let stopping = false
+function stopChild(child) {
+  if (!child.pid || child.exitCode !== null) return
+  if (process.platform === 'win32') {
+    const killer = spawn('taskkill.exe', ['/PID', String(child.pid), '/T', '/F'], {
+      stdio: 'ignore',
+      windowsHide: true,
+    })
+    killer.on('error', () => child.kill('SIGTERM'))
+    return
+  }
+  child.kill('SIGTERM')
+}
+
 function shutdown(code = 0) {
   if (stopping) return
   stopping = true
-  for (const child of children) if (!child.killed) child.kill('SIGTERM')
+  for (const child of children) stopChild(child)
   process.exitCode = code
 }
 

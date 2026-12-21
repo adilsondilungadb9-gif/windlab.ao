@@ -1,3 +1,4 @@
+import { cachedRead, invalidateAfterWrite } from '../../lib/memory-cache.js'
 import { Prisma, prisma } from '@windlab/database'
 import { AppError } from '../../lib/AppError.js'
 import { createNotification } from '../notifications/notification.service.js'
@@ -7,6 +8,7 @@ const postInclude = (userId: string) => ({
   author: { select: { username: true, profile: { select: { fullName: true, professionalArea: true, photoUrl: true } } } },
   _count: { select: { reactions: true, comments: true } },
   reactions: { where: { userId }, select: { userId: true }, take: 1 },
+  savedBy: { where: { userId }, select: { userId: true }, take: 1 },
 }) satisfies Prisma.PostInclude
 
 function serializePost(post: Prisma.PostGetPayload<{ include: ReturnType<typeof postInclude> }>) {
@@ -24,12 +26,13 @@ function serializePost(post: Prisma.PostGetPayload<{ include: ReturnType<typeof 
     likesCount: post._count.reactions,
     commentsCount: post._count.comments,
     likedByMe: post.reactions.length > 0,
+    savedByMe: post.savedBy.length > 0,
   }
 }
 
-export async function listPosts(userId: string) {
+async function loadListPosts(userId: string, followingOnly = false, savedOnly = false) {
   const posts = await prisma.post.findMany({
-    where: { author: { isActive: true } },
+    where: { author: { isActive: true, ...(followingOnly ? { followers: { some: { followerId: userId } } } : {}) }, ...(savedOnly ? { savedBy: { some: { userId } } } : {}) },
     include: postInclude(userId),
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     take: 50,
@@ -37,7 +40,34 @@ export async function listPosts(userId: string) {
   return posts.map(serializePost)
 }
 
-export async function createPost(userId: string, input: CreatePostInput) {
+export async function getPost(userId: string, postId: string) {
+  const post = await prisma.post.findFirst({ where: { id: postId, author: { isActive: true } }, include: postInclude(userId) })
+  if (!post) throw new AppError(404, 'POST_NOT_FOUND', 'Esta publicação já não está disponível.')
+  return serializePost(post)
+}
+
+async function writeUpdatePost(userId: string, postId: string, content: string) {
+  const result = await prisma.post.updateMany({ where: { id: postId, authorId: userId }, data: { content } })
+  if (!result.count) throw new AppError(404, 'POST_NOT_FOUND', 'Não foi possível encontrar esta publicação na tua conta.')
+  return getPost(userId, postId)
+}
+
+async function writeDeletePost(userId: string, postId: string) {
+  const result = await prisma.post.deleteMany({ where: { id: postId, authorId: userId } })
+  if (!result.count) throw new AppError(404, 'POST_NOT_FOUND', 'Não foi possível encontrar esta publicação na tua conta.')
+}
+
+async function writeSetPostSaved(userId: string, postId: string, saved: boolean) {
+  await prisma.$transaction(async (tx) => {
+    const post = await tx.post.findFirst({ where: { id: postId, author: { isActive: true } }, select: { id: true } })
+    if (!post) throw new AppError(404, 'POST_NOT_FOUND', 'Esta publicação já não está disponível.')
+    if (saved) await tx.savedPost.upsert({ where: { userId_postId: { userId, postId } }, create: { userId, postId }, update: {} })
+    else await tx.savedPost.deleteMany({ where: { userId, postId } })
+  })
+  return { postId, savedByMe: saved }
+}
+
+async function writeCreatePost(userId: string, input: CreatePostInput) {
   const post = await prisma.post.create({
     data: { authorId: userId, category: input.category, content: input.content },
     include: postInclude(userId),
@@ -45,7 +75,7 @@ export async function createPost(userId: string, input: CreatePostInput) {
   return serializePost(post)
 }
 
-export async function setPostReaction(userId: string, postId: string, liked: boolean) {
+async function writeSetPostReaction(userId: string, postId: string, liked: boolean) {
   await prisma.$transaction(async (tx) => {
     const post = await tx.post.findUnique({ where: { id: postId }, select: { id: true, authorId: true } })
     if (!post) throw new AppError(404, 'POST_NOT_FOUND', 'Esta publicação já não está disponível.')
@@ -89,7 +119,7 @@ function serializeComment(comment: Prisma.CommentGetPayload<{ include: ReturnTyp
   }
 }
 
-export async function listComments(postId: string) {
+async function loadListComments(postId: string) {
   const post = await prisma.post.findUnique({ where: { id: postId }, select: { id: true } })
   if (!post) throw new AppError(404, 'POST_NOT_FOUND', 'Esta publicação já não está disponível.')
   const comments = await prisma.comment.findMany({
@@ -101,7 +131,7 @@ export async function listComments(postId: string) {
   return comments.map(serializeComment)
 }
 
-export async function createComment(userId: string, postId: string, content: string) {
+async function writeCreateComment(userId: string, postId: string, content: string) {
   return prisma.$transaction(async (tx) => {
     const post = await tx.post.findUnique({ where: { id: postId }, select: { id: true, authorId: true } })
     if (!post) throw new AppError(404, 'POST_NOT_FOUND', 'Esta publicação já não está disponível.')
@@ -115,3 +145,12 @@ export async function createComment(userId: string, postId: string, content: str
     return serializeComment(comment)
   })
 }
+
+export const listPosts = cachedRead(loadListPosts, 5000, 500, "feed")
+export const listComments = cachedRead(loadListComments, 10000, 250, "comments")
+export const updatePost = invalidateAfterWrite(writeUpdatePost, "feed", "comments", "profiles", "admin")
+export const deletePost = invalidateAfterWrite(writeDeletePost, "feed", "comments", "profiles", "admin")
+export const setPostSaved = invalidateAfterWrite(writeSetPostSaved, "feed", "comments", "profiles", "admin")
+export const createPost = invalidateAfterWrite(writeCreatePost, "feed", "comments", "profiles", "admin")
+export const setPostReaction = invalidateAfterWrite(writeSetPostReaction, "feed", "comments", "profiles", "admin")
+export const createComment = invalidateAfterWrite(writeCreateComment, "feed", "comments", "profiles", "admin")

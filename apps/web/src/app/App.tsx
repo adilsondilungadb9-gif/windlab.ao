@@ -51,6 +51,9 @@ function App() {
         .catch(() => {
           if (!active) return
           setUser(null)
+          if (new URLSearchParams(window.location.hash.split('?')[1] ?? '').has('post')) {
+            sessionStorage.setItem('windlab-return-to-post', window.location.hash)
+          }
           window.location.hash = '#/login'
         })
         .finally(() => { if (active) setSessionLoading(false) })
@@ -68,7 +71,9 @@ function App() {
 
   const enterCommunity = (authenticatedUser: AuthUser) => {
     setUser(authenticatedUser)
-    window.location.hash = '#/app'
+    const returnTo = sessionStorage.getItem('windlab-return-to-post')
+    sessionStorage.removeItem('windlab-return-to-post')
+    window.location.hash = returnTo?.startsWith('#/app?') ? returnTo : '#/app'
   }
 
   const logout = async () => {
@@ -87,7 +92,7 @@ function App() {
     if (user) return <Suspense fallback={<PageLoading />}><DashboardPage user={user} onLogout={logout} onProfileUpdated={refreshUser} /></Suspense>
     return null
   }
-  if (route === 'public-profile') return <Suspense fallback={<PageLoading />}><PublicProfilePage username={publicUsername} /></Suspense>
+  if (route === 'public-profile') return <Suspense fallback={<PageLoading />}><PublicProfilePage username={publicUsername} onLogout={logout} /></Suspense>
   if (route === 'login' || route === 'register') return <Suspense fallback={<PageLoading />}><AuthPage mode={route} onAuthenticated={enterCommunity} /></Suspense>
   return <Suspense fallback={<PageLoading />}><LandingPage /></Suspense>
 }

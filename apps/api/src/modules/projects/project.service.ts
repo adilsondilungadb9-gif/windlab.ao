@@ -1,20 +1,23 @@
+import { cachedRead, invalidateAfterWrite } from '../../lib/memory-cache.js'
 import { Prisma, prisma } from '@windlab/database'
 import { AppError } from '../../lib/AppError.js'
 import { createNotification } from '../notifications/notification.service.js'
 import type { CreateProjectInput } from './project.schemas.js'
+import { resolveStorageMedia } from '../../lib/storage-media.js'
 
-const projectInclude = (userId: string) => ({
+export const projectInclude = (userId: string) => ({
   owner: { select: { username: true, profile: { select: { fullName: true, photoUrl: true } } } },
   skills: { include: { skill: { select: { name: true } } }, orderBy: { skill: { name: 'asc' as const } } },
   _count: { select: { collaborationRequests: true } },
   collaborationRequests: { where: { applicantId: userId }, select: { id: true, status: true }, take: 1 },
 }) satisfies Prisma.ProjectInclude
 
-function serializeProject(project: Prisma.ProjectGetPayload<{ include: ReturnType<typeof projectInclude> }>) {
+export function serializeProject(project: Prisma.ProjectGetPayload<{ include: ReturnType<typeof projectInclude> }>) {
   return {
     id: project.id,
     name: project.name,
     description: project.description,
+    coverImageUrl: project.coverImageUrl,
     category: project.category,
     status: project.status,
     collaboratorsWanted: project.collaboratorsWanted,
@@ -32,23 +35,32 @@ function serializeProject(project: Prisma.ProjectGetPayload<{ include: ReturnTyp
   }
 }
 
-export async function listProjects(userId: string) {
+export async function resolveProjectCovers(projects: ReturnType<typeof serializeProject>[]) {
+  const urls = await resolveStorageMedia(projects.map((project) => project.coverImageUrl))
+  return projects.map((project) => ({
+    ...project,
+    coverImageUrl: project.coverImageUrl ? urls.get(project.coverImageUrl) ?? project.coverImageUrl : null,
+  }))
+}
+
+async function loadListProjects(userId: string) {
   const projects = await prisma.project.findMany({
     where: { owner: { isActive: true } },
     include: projectInclude(userId),
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     take: 50,
   })
-  return projects.map(serializeProject)
+  return resolveProjectCovers(projects.map(serializeProject))
 }
 
-export async function createProject(userId: string, input: CreateProjectInput) {
+async function writeCreateProject(userId: string, input: CreateProjectInput, coverImageUrl: string | null = null) {
   const project = await prisma.$transaction(async (tx) => {
     const created = await tx.project.create({
       data: {
         ownerId: userId,
         name: input.name,
         description: input.description,
+        coverImageUrl,
         category: input.category,
         status: input.status,
         collaboratorsWanted: input.collaboratorsWanted,
@@ -64,7 +76,7 @@ export async function createProject(userId: string, input: CreateProjectInput) {
     }
     return tx.project.findUniqueOrThrow({ where: { id: created.id }, include: projectInclude(userId) })
   })
-  return serializeProject(project)
+  return (await resolveProjectCovers([serializeProject(project)]))[0]
 }
 
 function collaborationRequestDetails() {
@@ -73,7 +85,7 @@ function collaborationRequestDetails() {
   }
 }
 
-export async function applyToProject(userId: string, projectId: string, message: string) {
+async function writeApplyToProject(userId: string, projectId: string, message: string) {
   try {
     return await prisma.$transaction(async (tx) => {
       const project = await tx.project.findUnique({ where: { id: projectId }, select: { ownerId: true, name: true, status: true, collaboratorsWanted: true } })
@@ -130,7 +142,7 @@ export async function listProjectApplications(userId: string, projectId: string)
   return requests.map(serializeCollaborationRequest)
 }
 
-export async function reviewProjectApplication(userId: string, projectId: string, requestId: string, status: 'ACCEPTED' | 'REJECTED') {
+async function writeReviewProjectApplication(userId: string, projectId: string, requestId: string, status: 'ACCEPTED' | 'REJECTED') {
   return prisma.$transaction(async (tx) => {
     const project = await tx.project.findUnique({ where: { id: projectId }, select: { ownerId: true, name: true, collaboratorsWanted: true } })
     if (!project) throw new AppError(404, 'PROJECT_NOT_FOUND', 'Este projecto não foi encontrado.')
@@ -151,9 +163,15 @@ export async function reviewProjectApplication(userId: string, projectId: string
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable })
 }
 
-export async function cancelProjectApplication(userId: string, projectId: string, requestId: string) {
+async function writeCancelProjectApplication(userId: string, projectId: string, requestId: string) {
   const request = await prisma.collaborationRequest.findFirst({ where: { id: requestId, projectId, applicantId: userId, status: 'PENDING' } })
   if (!request) throw new AppError(404, 'APPLICATION_NOT_FOUND', 'Não encontrámos uma candidatura pendente tua para este projecto.')
   await prisma.collaborationRequest.delete({ where: { id: request.id } })
   return { projectId, requestId }
 }
+
+export const listProjects = cachedRead(loadListProjects, 10000, 300, "projects")
+export const createProject = invalidateAfterWrite(writeCreateProject, "projects", "profiles", "admin")
+export const applyToProject = invalidateAfterWrite(writeApplyToProject, "projects", "profiles", "admin")
+export const reviewProjectApplication = invalidateAfterWrite(writeReviewProjectApplication, "projects", "profiles", "admin")
+export const cancelProjectApplication = invalidateAfterWrite(writeCancelProjectApplication, "projects", "profiles", "admin")

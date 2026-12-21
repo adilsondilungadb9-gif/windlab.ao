@@ -5,11 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "tsx src/server.ts",
+    "admin:bootstrap": "tsx src/modules/admin/bootstrap-admin.ts",
     "build": "tsc",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.1",
     "@windlab/database": "*",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.5",

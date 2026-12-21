@@ -1,4 +1,4 @@
-export type Section = 'Início' | 'Comunidade' | 'Explorar membros' | 'Ligações' | 'Projectos' | 'Actividades' | 'Perfil'
+export type Section = 'Início' | 'Comunidade' | 'Explorar membros' | 'Ligações' | 'Projectos' | 'Actividades' | 'Perfil' | 'Administração' | 'Guardados'
 
 export type Post = {
   id: string
@@ -9,6 +9,7 @@ export type Post = {
   likesCount: number
   commentsCount: number
   likedByMe: boolean
+  savedByMe: boolean
 }
 
 export type PostComment = {
@@ -23,6 +24,7 @@ export type CommunityProject = {
   id: string
   name: string
   description: string
+  coverImageUrl: string | null
   category: string
   status: 'IDEA' | 'IN_PROGRESS' | 'PAUSED' | 'COMPLETED'
   collaboratorsWanted: number
@@ -55,8 +57,12 @@ export type MemberConnection = {
 export type ProjectDraft = {
   name: string
   description: string
+  coverData?: string
+  removeCover?: boolean
   category: string
   status: CommunityProject['status']
   collaboratorsWanted: string
   skills: string
 }
+
+export type ProjectInvitation = { id: string; projectId: string; projectName: string; createdAt: string }

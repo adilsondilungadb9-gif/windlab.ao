@@ -328,6 +328,59 @@ button {
       color: #cbd0ea
 }
 
+.avatars .landing-member-avatar {
+      height: 34px;
+      width: 34px;
+      min-width: 34px;
+      border-radius: 50%;
+      margin-left: -5px;
+      border: 2px solid #171b43;
+      background: #bd8c76;
+      color: #fff;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      font-size: 9px;
+      font-weight: 700;
+      transition: transform .18s ease;
+}
+
+.avatars .landing-member-avatar:hover {
+      transform: translateY(-3px);
+      z-index: 1;
+}
+
+.avatars .landing-member-avatar:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 2px;
+}
+
+.avatars .landing-member-avatar img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+}
+
+.avatars .landing-member-placeholder {
+      width: 34px;
+      height: 34px;
+      min-width: 34px;
+      display: grid;
+      place-items: center;
+      margin-left: -5px;
+      border: 2px solid #171b43;
+      border-radius: 50%;
+      background: #414e79;
+      color: #e0e6ff;
+}
+
+.avatars .landing-member-join {
+      background: #2e3661;
+      font-size: 15px;
+      font-weight: 600;
+}
+
 .community-proof strong,
 .community-proof small {
       display: block
@@ -1357,3 +1410,4 @@ button {
       .footer-wordmark {
             font-size: 23vw
       }
+}

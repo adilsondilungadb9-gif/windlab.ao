@@ -1,0 +1,156 @@
+/* Shared viewport constraints for the workspace and its dialogs. */
+.app-shell :is(.app-main, .app-content, .app-primary, .right-rail,
+  .events-workspace, .profile-editor, .topbar-tools),
+.member-profile-main {
+  min-width: 0;
+}
+
+.app-shell :is(.compose-modal, .event-create-modal, .collaboration-modal) {
+  max-width: 100%;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.app-shell .project-details-dialog {
+  max-height: min(1000px, calc(100vh - 28px));
+  max-height: min(1000px, calc(100dvh - 28px));
+  overscroll-behavior: contain;
+}
+
+.app-shell :is(.profile-form-grid, .auth-select-row) > *,
+.member-profile-columns > *,
+.app-shell :is(.events-workspace, .project-feature-grid) > * {
+  min-width: 0;
+}
+
+@media (max-width: 960px) {
+  .app-shell .events-page .events-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app-shell .events-page .events-calendar-card {
+    position: static;
+    width: 100%;
+    max-width: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .app-shell .app-sidebar:not(.sidebar-open) {
+    visibility: hidden;
+  }
+  .app-shell .app-sidebar.sidebar-open {
+    visibility: visible;
+  }
+  .app-shell .app-sidebar {
+    max-width: calc(100vw - 40px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .app-shell .app-topbar {
+    padding-inline: max(12px, env(safe-area-inset-left, 0px));
+  }
+  .app-shell .app-breadcrumb {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .app-shell .topbar-tools {
+    flex: 0 1 auto;
+    gap: 8px;
+  }
+  .app-shell .search-box input {
+    min-width: 0;
+    width: 100%;
+  }
+  .app-shell .app-content,
+  .app-shell .app-content.has-no-rail {
+    padding-bottom: max(24px, env(safe-area-inset-bottom, 0px));
+  }
+  .member-profile-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .app-shell .app-breadcrumb {
+    font-size: 12px;
+  }
+  .app-shell .search-box {
+    width: clamp(88px, 28vw, 155px);
+  }
+  .app-shell .modal-backdrop {
+    padding: 12px;
+  }
+  .app-shell :is(.compose-modal, .event-create-modal, .collaboration-modal) {
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+    padding: 14px;
+  }
+  .app-shell .project-details-intro {
+    grid-template-columns: minmax(0, 1fr);
+    padding-right: 0;
+    gap: 14px;
+  }
+  .app-shell .project-details-poster {
+    width: min(140px, 45%);
+  }
+  .app-shell .project-details-hero {
+    padding: 16px;
+  }
+  .app-shell .project-details-body {
+    padding: 0 16px 18px;
+  }
+  .app-shell .profile-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app-shell :is(.event-modal-footer, .modal-bottom) {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .hero h1 {
+    font-size: clamp(36px, 10vw, 51px);
+  }
+  .hero-buttons {
+    flex-wrap: wrap;
+  }
+  .topbar .nav-actions {
+    gap: 8px;
+    margin-right: 8px;
+  }
+  .topbar .login-link {
+    display: none;
+  }
+  .pillar-grid,
+  .footer-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 360px) {
+  .topbar .button-small {
+    padding-inline: 8px;
+    font-size: 9px;
+  }
+  .app-shell .app-breadcrumb > span {
+    display: none;
+  }
+  .app-shell .search-box {
+    width: 76px;
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .auth-form-side {
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+  .auth-layout {
+    padding-block: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

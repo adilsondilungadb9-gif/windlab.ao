@@ -14,6 +14,20 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
   }
 
   const message = error instanceof Error ? error.message : String(error)
+  const prismaCode = typeof error === 'object' && error !== null && 'code' in error && typeof error.code === 'string'
+    ? error.code
+    : ''
+  if (prismaCode === 'P2021' || prismaCode === 'P2022') {
+    console.error(JSON.stringify({ level: 'error', message: 'Database schema is outdated', code: prismaCode, error: message }))
+    res.status(503).json({
+      error: {
+        code: 'DATABASE_SCHEMA_OUTDATED',
+        message: 'A estrutura da base de dados está desactualizada. Pára a API e executa npm run db:generate e npm run db:deploy.',
+      },
+    })
+    return
+  }
+
   if (/P1001|ECONNREFUSED|can't reach database server/i.test(message)) {
     console.error(JSON.stringify({ level: 'error', message: 'PostgreSQL is unavailable', error: message }))
     res.status(503).json({

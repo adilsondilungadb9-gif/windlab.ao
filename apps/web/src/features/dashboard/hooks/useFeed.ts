@@ -2,20 +2,54 @@ import { useEffect, useState } from 'react'
 import { apiRequest } from '../../../services/apiClient'
 import type { Post } from '../dashboard.types'
 
-export function useFeed() {
+export function useFeed(savedOnly = false) {
   const [posts, setPosts] = useState<Post[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [publishing, setPublishing] = useState(false)
+  const [followingOnly, setFollowingOnly] = useState(false)
 
   useEffect(() => {
     let active = true
-    apiRequest<{ posts: Post[] }>('/posts')
-      .then(({ data }) => { if (active) setPosts(data.posts) })
+    setLoading(true); setError('')
+    const query = savedOnly ? '?saved=true' : followingOnly ? '?following=true' : ''
+    const sharedId = !savedOnly ? new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('post') : null
+    apiRequest<{ posts: Post[] }>('/posts' + query)
+      .then(async ({ data }) => {
+        let items = data.posts
+        if (sharedId && !items.some((post) => post.id === sharedId)) {
+          try {
+            const { data: shared } = await apiRequest<{ post: Post }>('/posts/' + encodeURIComponent(sharedId))
+            items = [shared.post, ...items]
+          } catch { if (active) setError('A publicação partilhada já não está disponível.') }
+        }
+        if (active) setPosts(items)
+      })
       .catch((cause: unknown) => { if (active) setError(cause instanceof Error ? cause.message : 'Não foi possível carregar o feed.') })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
-  }, [])
+  }, [followingOnly, savedOnly])
+
+  const editPost = async (id: string, content: string) => {
+    const { data } = await apiRequest<{ post: Post }>('/posts/' + id, {
+      method: 'PATCH', body: JSON.stringify({ content }),
+    })
+    setPosts((current) => current.map((post) => post.id === id ? data.post : post))
+  }
+
+  const deletePost = async (id: string) => {
+    await apiRequest('/posts/' + id, { method: 'DELETE' })
+    setPosts((current) => current.filter((post) => post.id !== id))
+  }
+
+  const savePost = async (id: string, saved: boolean) => {
+    const { data } = await apiRequest<{ savedByMe: boolean }>('/posts/' + id + '/saved', {
+      method: 'PUT', body: JSON.stringify({ saved }),
+    })
+    setPosts((current) => savedOnly && !data.savedByMe
+      ? current.filter((post) => post.id !== id)
+      : current.map((post) => post.id === id ? { ...post, savedByMe: data.savedByMe } : post))
+  }
 
   const toggleLike = async (post: Post) => {
     const liked = !post.likedByMe
@@ -43,7 +77,7 @@ export function useFeed() {
       const { data } = await apiRequest<{ post: Post }>('/posts', {
         method: 'POST', body: JSON.stringify({ content: content.trim(), category: 'DISCUSSION' }),
       })
-      setPosts((current) => [data.post, ...current])
+      if (!followingOnly) setPosts((current) => [data.post, ...current])
       return true
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Não foi possível publicar. Tenta novamente.')
@@ -55,5 +89,5 @@ export function useFeed() {
     setPosts((current) => current.map((post) => post.id === postId ? { ...post, commentsCount: post.commentsCount + 1 } : post))
   }
 
-  return { posts, loading, error, publishing, publish, toggleLike, addCommentCount }
+  return { posts, loading, error, publishing, publish, toggleLike, addCommentCount, followingOnly, setFollowingOnly, editPost, deletePost, savePost }
 }

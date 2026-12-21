@@ -36,9 +36,11 @@ export type MemberProfile = {
   professionalArea: string | null
   experienceLevel: ExperienceLevel | null
   location: string | null
+  contactEmail: string | null
   websiteUrl: string | null
   githubUrl: string | null
   linkedinUrl: string | null
+  instagramUrl: string | null
   skills: string[]
 }
 
@@ -48,11 +50,15 @@ export type PublicProfileActivity = {
   title: string
   detail: string
   createdAt: string
+  likesCount?: number
+  commentsCount?: number
+  category?: string
 }
 
 export type PublicProfileProject = {
   id: string
   name: string
+  coverImageUrl?: string | null
   description: string
   category: string
   status: 'IDEA' | 'IN_PROGRESS' | 'PAUSED' | 'COMPLETED'
@@ -66,6 +72,10 @@ export type PublicProfilePerformance = {
   receivedReactions: number
   projectCount: number
   connectionCount: number
+  followerCount?: number
+  followingCount?: number
+  contributionDays: { date: string; count: number }[]
+  latestPost: PublicProfileActivity | null
   recentActivity: PublicProfileActivity[]
   projects: PublicProfileProject[]
 }

@@ -1,13 +1,38 @@
-import { ArrowDown, ArrowRight, ArrowUpRight, BookOpen, Code2, Compass, Github, Instagram, Linkedin, Menu, Users, X } from 'lucide-react'
-import { useState } from 'react'
+import { ArrowDown, ArrowRight, ArrowUpRight, BookOpen, Code2, Compass, Github, Instagram, Linkedin, Menu, UserRound, Users, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import logoUrl from '../../assets/logo-mark.png'
 import WindLabMark from '../../components/WindLabMark'
+import { apiRequest } from '../../services/apiClient'
 
 const links = ['Comunidade', 'Projectos', 'Sobre nós']
+type RecentMember = { username: string; fullName: string; photoUrl: string | null }
+
+function memberInitials(name: string) {
+  return name.split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? '').join('')
+}
+
+function LandingMemberAvatar({ member }: { member: RecentMember }) {
+  const [imageFailed, setImageFailed] = useState(false)
+  return <a href={'#/members/' + encodeURIComponent(member.username)} className="landing-member-avatar"
+    aria-label={'Ver perfil de ' + member.fullName} title={member.fullName}>
+    {member.photoUrl && !imageFailed
+      ? <img src={member.photoUrl} alt="" loading="lazy" onError={() => setImageFailed(true)} />
+      : memberInitials(member.fullName)}
+  </a>
+}
 
 function LandingPage() {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [recentMembers, setRecentMembers] = useState<RecentMember[]>([])
   const closeMenu = () => setMenuOpen(false)
+
+  useEffect(() => {
+    let active = true
+    apiRequest<{ members: RecentMember[] }>('/profiles/recent-members')
+      .then(({ data }) => { if (active) setRecentMembers(data.members) })
+      .catch(() => { if (active) setRecentMembers([]) })
+    return () => { active = false }
+  }, [])
 
   return (
     <main>
@@ -40,7 +65,12 @@ function LandingPage() {
               <a className="text-button" href="#sobre"><span className="play-icon"><ArrowDown size={15} /></span> Descobre a WindLab</a>
             </div>
             <div className="community-proof">
-              <div className="avatars" aria-hidden="true"><span>AM</span><span>JL</span><span>TC</span><span>+</span></div>
+              <div className="avatars" aria-label="Membros mais recentes">
+                {recentMembers.map((member) => <LandingMemberAvatar key={member.username + ':' + (member.photoUrl ?? '')} member={member} />)}
+                {Array.from({ length: Math.max(0, 3 - recentMembers.length) }, (_, index) =>
+                  <span className="landing-member-placeholder" key={'placeholder-' + index} aria-hidden="true"><UserRound size={16} /></span>)}
+                <a className="landing-member-placeholder landing-member-join" href="#/register" aria-label="Juntar-se à comunidade" title="Juntar-se à comunidade">+</a>
+              </div>
               <div><strong>Talento que cresce junto</strong><small>Feito por jovens, para jovens.</small></div>
             </div>
           </div>

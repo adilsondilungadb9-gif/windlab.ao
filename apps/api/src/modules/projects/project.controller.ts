@@ -2,6 +2,7 @@ import type { Request, Response } from 'express'
 import { AppError } from '../../lib/AppError.js'
 import { applyToProject, cancelProjectApplication, createProject, listProjectApplications, listProjects, reviewProjectApplication } from './project.service.js'
 import { collaborationRequestIdSchema, collaborationRequestStatusSchema, createCollaborationRequestSchema, createProjectSchema, projectIdSchema } from './project.schemas.js'
+import { removeProjectCover, uploadProjectCover } from './project-storage.service.js'
 
 function currentUserId(req: Request) {
   if (!req.auth) throw new AppError(401, 'AUTHENTICATION_REQUIRED', 'Inicia sessão para continuar.')
@@ -20,7 +21,15 @@ export async function createProjectController(req: Request, res: Response) {
       message: issue.message,
     })))
   }
-  res.status(201).json({ data: { project: await createProject(currentUserId(req), parsed.data) } })
+  const userId = currentUserId(req)
+  const cover = parsed.data.coverData ? await uploadProjectCover(userId, parsed.data.coverData) : null
+  try {
+    const project = await createProject(userId, parsed.data, cover?.url ?? null)
+    res.status(201).json({ data: { project } })
+  } catch (error) {
+    if (cover) await removeProjectCover(cover.path)
+    throw error
+  }
 }
 
 function routeUuid(value: string | string[] | undefined, schema: typeof projectIdSchema, label: string) {

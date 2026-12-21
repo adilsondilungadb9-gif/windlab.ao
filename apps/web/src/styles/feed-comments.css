@@ -1,0 +1,199 @@
+/* Profile links and comment threads in the workspace feed. */
+.app-shell :is(.post-header,.comment-item) .profile-avatar-link {
+  display:grid;
+  place-items:center;
+  flex:none;
+  width:auto;
+  height:auto;
+  padding:0;
+  margin:0;
+  border:0;
+  border-radius:50%;
+  background:transparent;
+  cursor:pointer;
+}
+.app-shell :is(.post-header,.comment-item,.comment-form) .avatar {
+  display:grid;
+  place-items:center;
+  flex:none;
+  overflow:hidden;
+  border-radius:50%;
+  border:1px solid #ded9ed;
+  background:#ebe6ff;
+  color:#5742b5;
+  line-height:1;
+}
+.app-shell .post-header .avatar {
+  width:42px;
+  height:42px;
+}
+.app-shell :is(.post-header,.comment-item,.comment-form) .avatar img {
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:center;
+  border-radius:inherit;
+}
+.app-shell .post-comments {
+  margin-top:14px;
+  padding-top:15px;
+  border-top:1px solid var(--wl-line);
+}
+.app-shell .comments-list {
+  display:grid;
+  gap:12px;
+}
+.app-shell .comment-item {
+  display:grid;
+  grid-template-columns:32px minmax(0,1fr);
+  align-items:start;
+  gap:10px;
+  margin:0;
+  padding:0;
+  border:0;
+}
+.app-shell :is(.comment-item,.comment-form) .avatar {
+  width:32px;
+  height:32px;
+  font-size:11px;
+  font-weight:650;
+}
+.app-shell .comment-body {
+  min-width:0;
+  padding:10px 13px;
+  border:1px solid #e9e7ed;
+  border-radius:4px 14px 14px 14px;
+  background:#f6f5f8;
+}
+.app-shell .comment-meta {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  gap:8px;
+}
+.app-shell .comment-author-link {
+  padding:0;
+  border:0;
+  background:transparent;
+  color:var(--wl-ink);
+  font:inherit;
+  font-size:13px;
+  font-weight:650;
+  cursor:pointer;
+}
+.app-shell .comment-author-link:hover { text-decoration:underline; }
+.app-shell .comment-meta span {
+  font-size:11px;
+  color:var(--wl-muted);
+}
+.app-shell .comment-body p {
+  margin:5px 0 0;
+  font-size:14px;
+  line-height:1.5;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
+.app-shell .comment-form {
+  display:grid;
+  grid-template-columns:32px minmax(0,1fr);
+  align-items:center;
+  gap:10px;
+  margin-top:14px;
+}
+.app-shell .comment-input-wrap {
+  display:flex;
+  align-items:center;
+  gap:6px;
+  min-width:0;
+  padding:4px 5px 4px 12px;
+  border:1px solid var(--wl-line);
+  border-radius:20px;
+  background:#fff;
+}
+.app-shell .comment-input-wrap:focus-within {
+  border-color:var(--wl-violet);
+}
+.app-shell .comment-input-wrap input {
+  flex:1;
+  min-width:0;
+  width:100%;
+  padding:5px 0;
+  border:0;
+  border-radius:0;
+  outline:none;
+  background:transparent;
+  color:var(--wl-ink);
+  font-size:13px;
+}
+.app-shell .comment-input-wrap button {
+  display:grid;
+  place-items:center;
+  flex:none;
+  width:30px;
+  height:30px;
+  padding:0;
+  border:0;
+  border-radius:50%;
+  background:var(--wl-violet);
+  color:white;
+  cursor:pointer;
+}
+.app-shell .comment-input-wrap button:disabled {
+  background:#eeecf2;
+  color:#777180;
+  cursor:default;
+}
+.app-shell :is(.comments-feedback,.comments-error) {
+  margin:0;
+  font-size:13px;
+  line-height:1.5;
+}
+.app-shell .comments-feedback { color:var(--wl-muted); }
+.app-shell .comments-error { color:#a52835; }
+
+.app-shell .community-card,
+.app-shell .community-card:hover,
+.app-shell .community-card:focus-visible {
+  background:#fff;
+  border-color:#dedee1;
+  color:#171717;
+  transform:none;
+}
+.app-shell .community-card:hover {
+  border-color:#a9a9ae;
+  box-shadow:0 5px 15px rgba(20,20,25,.07);
+}
+.app-shell .community-card:focus-visible { outline:2px solid #666; outline-offset:2px; }
+.app-shell .community-card .community-card-icon {
+  background:#efeff1;
+  color:#3c3c43;
+}
+.app-shell .community-card .community-card-copy b { color:#171717; }
+.app-shell .community-card .community-card-copy small { color:#55555d; }
+.app-shell .community-card .community-card-foot { color:#45454c; border-color:#dedee1; }
+.app-shell .community-card .community-card-copy small {
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+  overflow:hidden;
+}
+.app-shell .community-detail { max-width:480px; }
+.app-shell .community-detail p { white-space:pre-wrap; overflow-wrap:anywhere; }
+.app-shell .admin-community-spaces form,
+.app-shell .admin-community-spaces label { display:grid; gap:8px; }
+.app-shell .admin-community-spaces form { gap:12px; margin:16px 0; }
+.app-shell .admin-community-spaces form button { justify-self:start; }
+.app-shell .admin-community-spaces :is(input,textarea) {
+  width:100%;
+  border:1px solid var(--wl-line);
+  border-radius:10px;
+  padding:10px 12px;
+  background:#fff;
+  color:var(--wl-ink);
+  font:inherit;
+}
+.app-shell .admin-community-spaces textarea { min-height:90px; resize:vertical; }
+.app-shell .admin-community-spaces ul { list-style:none; padding:0; }
+.app-shell .admin-community-spaces li { display:grid; gap:4px; padding:10px 0; border-top:1px solid var(--wl-line); }
+.app-shell .admin-community-spaces li span { color:var(--wl-muted); overflow-wrap:anywhere; }

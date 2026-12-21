@@ -7,6 +7,8 @@ import { projectRoutes } from '../modules/projects/project.routes.js'
 import { eventRoutes } from '../modules/events/event.routes.js'
 import { notificationRoutes } from '../modules/notifications/notification.routes.js'
 import { connectionRoutes } from '../modules/connections/connection.routes.js'
+import { adminRoutes } from '../modules/admin/admin.routes.js'
+import { communityRoutes } from '../modules/communities/community.routes.js'
 
 export const apiRoutes = Router()
 apiRoutes.use('/health', healthRoutes)
@@ -17,3 +19,5 @@ apiRoutes.use('/projects', projectRoutes)
 apiRoutes.use('/events', eventRoutes)
 apiRoutes.use('/notifications', notificationRoutes)
 apiRoutes.use('/connections', connectionRoutes)
+apiRoutes.use('/admin', adminRoutes)
+apiRoutes.use('/communities', communityRoutes)

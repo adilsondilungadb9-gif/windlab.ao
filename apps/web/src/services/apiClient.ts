@@ -42,7 +42,7 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
     const error = payload && 'error' in payload ? payload.error : undefined
     throw new ApiRequestError(
       error?.message ?? (response.status >= 500
-        ? 'A API encontrou um erro. Confirma se o PostgreSQL está activo e tenta novamente.'
+        ? 'O servidor não conseguiu concluir o pedido. Confirma se a API e a base de dados configurada estão acessíveis e tenta novamente.'
         : 'Não foi possível concluir o pedido.'),
       response.status,
       error?.code ?? 'REQUEST_FAILED',
