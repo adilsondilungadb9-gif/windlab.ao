@@ -6,11 +6,13 @@ O projecto mantém a estrutura de monorepo. Os comandos abaixo são executados a
 
 Publica o código num repositório Git e confirma que os ficheiros locais de ambiente não foram incluídos.
 
-## 2. PostgreSQL no Neon
+## 2. PostgreSQL e Storage no Supabase
 
-Cria um projecto no Neon. Usa as ligações fornecidas pelo serviço na configuração de ambiente do Render para `DATABASE_URL`, `DIRECT_URL` e `SHADOW_DATABASE_URL`. A aplicação usa Prisma e migrações em `packages/database/prisma/migrations`.
+Cria um projecto Supabase e usa o PostgreSQL desse projecto como base da aplicação. Em **Connect**, copia a ligação **Session pooler** para `DATABASE_URL` e `DIRECT_URL`. O Render não suporta IPv6; o pooler de sessão do Supabase permite a ligação IPv4 e mantém sessões compatíveis com as migrações Prisma. Não uses a ligação do PostgreSQL local do Docker.
 
-Este processo cria a estrutura da base de dados. Os dados locais existentes exigem uma migração separada.
+No Supabase, abre **Storage** e cria o bucket público `profile-photos`. A API usa esse bucket para fotos de perfil, capas de projectos e flyers de actividades. A chave secreta do Supabase fica apenas no Render, no campo `SUPABASE_SECRET_KEY`; a aplicação não precisa da chave pública no frontend porque as operações passam pela API WindLab.
+
+Este processo aplica a estrutura das migrações em `packages/database/prisma/migrations`, mas não copia os registos do PostgreSQL local nem os ficheiros do projecto Supabase antigo. Migra esses dados antes de mudar os utilizadores para o novo projecto.
 
 ## 3. API no Render
 
@@ -43,4 +45,5 @@ Depois de publicar, verifica a página inicial, a disponibilidade da API e as fu
 
 - [Cloudflare Pages](https://developers.cloudflare.com/pages/get-started/git-integration/)
 - [Render](https://render.com/docs/deploy-node-express-app)
-- [Neon](https://neon.com/docs)
+- [Supabase: ligação ao PostgreSQL](https://supabase.com/docs/guides/database/connecting-to-postgres)
+- [Supabase: criação de buckets](https://supabase.com/docs/guides/storage/buckets/creating-buckets)
