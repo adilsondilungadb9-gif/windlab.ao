@@ -14,7 +14,9 @@ Este processo cria a estrutura da base de dados. Os dados locais existentes exig
 
 ## 3. API no Render
 
-No Render, cria um Blueprint a partir do repositório para usar `render.yaml`. Completa as variáveis exigidas pela aplicação no ambiente do serviço. O ficheiro configura a compilação, as migrações e o arranque da API.
+No Render, cria um Blueprint a partir do repositório para usar `render.yaml`. O serviço está definido no plano gratuito. Completa as variáveis exigidas pela aplicação no ambiente do serviço. O ficheiro configura a compilação, as migrações e o arranque da API.
+
+O serviço gratuito pode adormecer após inactividade e demorar a responder ao primeiro pedido. O plano gratuito não exige cartão, segundo a [documentação de alojamento Node.js do Render](https://render.com/hosting/nodejs).
 
 O comando de arranque aplica as migrações existentes em cada reinício. Confirma a conclusão do deploy nos registos do Render.
 
