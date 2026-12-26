@@ -22,20 +22,20 @@ O serviço gratuito pode adormecer após inactividade e demorar a responder ao p
 
 O comando de arranque aplica as migrações existentes em cada reinício. Confirma a conclusão do deploy nos registos do Render.
 
-## 4. Frontend no Cloudflare Pages
+## 4. Frontend no Cloudflare Workers
 
-Importa o mesmo repositório no Cloudflare Pages e utiliza estas opções.
+O frontend usa Workers Static Assets com configuração explícita em `wrangler.jsonc`. O ficheiro aponta para `apps/web/dist` e encaminha `/api/v1/*` pela função `apps/web/worker.ts`. Assim, o comando `npx wrangler deploy` pode continuar a ser executado na raiz do monorepo sem a detecção automática escolher o workspace errado.
 
 | Opção | Valor |
 | --- | --- |
 | Directório raiz | raiz do repositório |
 | Comando de build | `npm run build --workspace @windlab/web` |
-| Directório de saída | `apps/web/dist` |
+| Comando de deploy | `npx wrangler deploy` |
 | Versão de Node | `22.21.0` |
 
-A função em `functions/api/v1/[[path]].ts` encaminha os pedidos da interface para a API, mantendo a sessão no mesmo domínio do frontend. Define `API_ORIGIN` nas variáveis de ambiente do Cloudflare Pages com o endereço HTTPS da API no Render, sem acrescentar `/api/v1`. Define `WEB_ORIGIN` no Render com o endereço HTTPS do projecto Cloudflare Pages.
+Define `API_ORIGIN` nas variáveis de ambiente do Worker com o endereço HTTPS da API no Render, sem acrescentar `/api/v1`. Define `WEB_ORIGIN` no Render com o endereço HTTPS `workers.dev` do Worker.
 
-Mantém `VITE_API_BASE_URL` sem configuração para a interface usar `/api/v1` através da função do Pages.
+Mantém `VITE_API_BASE_URL` sem configuração para a interface usar `/api/v1` através do Worker.
 
 ## 5. Validação
 
@@ -43,7 +43,7 @@ Depois de publicar, verifica a página inicial, a disponibilidade da API e as fu
 
 ## Referências
 
-- [Cloudflare Pages](https://developers.cloudflare.com/pages/get-started/git-integration/)
+- [Cloudflare Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/)
 - [Render](https://render.com/docs/deploy-node-express-app)
 - [Supabase: ligação ao PostgreSQL](https://supabase.com/docs/guides/database/connecting-to-postgres)
 - [Supabase: criação de buckets](https://supabase.com/docs/guides/storage/buckets/creating-buckets)
