@@ -3,6 +3,9 @@
   "name": "windlab-ao",
   "main": "apps/web/worker.ts",
   "compatibility_date": "2026-12-26",
+  "vars": {
+    "API_ORIGIN": "https://windlab-api.onrender.com"
+  },
   "assets": {
     "directory": "apps/web/dist",
     "binding": "ASSETS",
