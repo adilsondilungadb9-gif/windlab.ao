@@ -29,7 +29,9 @@ Importa o mesmo repositório no Cloudflare Pages e utiliza estas opções.
 | Directório de saída | `apps/web/dist` |
 | Versão de Node | `22.21.0` |
 
-A variável de build `VITE_API_BASE_URL` identifica o endereço da API, incluindo `/api/v1`. O endereço é atribuído pelo Render após a publicação.
+A função em `functions/api/v1/[[path]].ts` encaminha os pedidos da interface para a API, mantendo a sessão no mesmo domínio do frontend. Define `API_ORIGIN` nas variáveis de ambiente do Cloudflare Pages com o endereço HTTPS da API no Render, sem acrescentar `/api/v1`. Define `WEB_ORIGIN` no Render com o endereço HTTPS do projecto Cloudflare Pages.
+
+Mantém `VITE_API_BASE_URL` sem configuração para a interface usar `/api/v1` através da função do Pages.
 
 ## 5. Validação
 

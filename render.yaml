@@ -15,3 +15,11 @@ services:
         sync: false
       - key: SHADOW_DATABASE_URL
         sync: false
+      - key: WEB_ORIGIN
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: SUPABASE_STORAGE_BUCKET
+        value: profile-photos
