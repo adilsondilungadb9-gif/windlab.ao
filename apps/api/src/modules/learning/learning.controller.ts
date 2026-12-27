@@ -13,6 +13,7 @@ import {
   submitLearningProject,
 } from './learning.service.js'
 import { createLearningResourceSchema, createTrackSchema, enrollTrackSchema, markLearningStepStudiedSchema, submitLearningProjectSchema, updateLearningResourceSchema, updateTrackSchema } from './learning.schemas.js'
+import { removeLearningResourceCover, uploadLearningResourceCover } from './learning-resource-storage.service.js'
 
 function userId(req: Request) {
   if (!req.auth) throw new AppError(401, 'AUTHENTICATION_REQUIRED', 'Inicia sessão para continuar.')
@@ -50,8 +51,15 @@ export async function publishLearningTrackController(req: Request, res: Response
 export async function createLearningResourceController(req: Request, res: Response) {
   const parsed = createLearningResourceSchema.safeParse(req.body)
   if (!parsed.success) throw new AppError(400, 'INVALID_LEARNING_RESOURCE', 'Revê o título, a descrição, a área e o link do material.', parsed.error.issues)
-  const resource = await createLearningResource(userId(req), parsed.data)
-  res.status(201).json({ data: { resource } })
+  const adminId = userId(req)
+  const cover = parsed.data.coverData ? await uploadLearningResourceCover(adminId, parsed.data.coverData) : null
+  try {
+    const resource = await createLearningResource(adminId, parsed.data, cover?.url ?? null)
+    res.status(201).json({ data: { resource } })
+  } catch (error) {
+    if (cover) await removeLearningResourceCover(cover.path)
+    throw error
+  }
 }
 
 export async function publishLearningResourceController(req: Request, res: Response) {

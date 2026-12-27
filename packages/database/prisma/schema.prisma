@@ -229,6 +229,7 @@ model LearningResource {
   category    String        @db.VarChar(80)
   level       LearningLevel?
   url         String        @db.VarChar(2048)
+  coverImageUrl String?
   isPublished Boolean       @default(false)
   createdById String?       @db.Uuid
   createdAt   DateTime      @default(now())

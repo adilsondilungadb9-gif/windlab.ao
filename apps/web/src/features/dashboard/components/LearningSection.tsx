@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
-import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, Check, CircleAlert, Clock3, ExternalLink, GraduationCap, LibraryBig, LockKeyhole, Plus, Rocket, Sparkles, UsersRound } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, Check, CircleAlert, Clock3, ExternalLink, GraduationCap, ImagePlus, LibraryBig, LockKeyhole, Plus, Rocket, Sparkles, UsersRound, X } from 'lucide-react'
 import type { AuthUser } from '@windlab/shared'
 import { ApiRequestError, apiRequest } from '../../../services/apiClient'
 
@@ -16,7 +16,7 @@ type LearningTrack = {
 }
 type LevelSummary = { number: number; title: string; minXp: number; totalXp: number; progress: number; nextLevel: { number: number; title: string; minXp: number } | null }
 type RecentXp = { id: string; action: 'STEP_COMPLETED' | 'PROJECT_SUBMITTED'; points: number; createdAt: string }
-type LearningResource = { id: string; title: string; author: string | null; description: string; category: string; level: TrackLevel | null; url: string; isPublished: boolean }
+type LearningResource = { id: string; title: string; author: string | null; description: string; category: string; level: TrackLevel | null; url: string; coverImageUrl: string | null; isPublished: boolean }
 type SuggestedEvent = { id: string; title: string; description: string; category: string; startsAt: string; imageUrl: string | null; location: string | null; meetingUrl: string | null }
 type LearningHome = { level: LevelSummary; tracks: LearningTrack[]; recentXp: RecentXp[]; resources: LearningResource[]; suggestedEvents: SuggestedEvent[] }
 type Peer = { id: string; username: string; fullName: string; photoUrl: string | null; professionalArea: string | null; completedSteps: number; difference: number }
@@ -35,6 +35,33 @@ function minutesLabel(value: number) {
   const hours = Math.floor(value / 60)
   const minutes = value % 60
   return minutes ? `${hours} h ${minutes} min` : `${hours} h`
+}
+
+async function prepareResourceCover(file: File) {
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new Error('Escolhe uma imagem JPEG, PNG ou WebP.')
+  if (file.size > 8 * 1024 * 1024) throw new Error('A imagem deve ter menos de 8 MB antes da compressão.')
+  const bitmap = await createImageBitmap(file)
+  const scale = Math.min(1, 900 / Math.max(bitmap.width, bitmap.height))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale))
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale))
+  const context = canvas.getContext('2d')
+  if (!context) { bitmap.close(); throw new Error('Não foi possível preparar a capa.') }
+  context.fillStyle = '#fff'
+  context.fillRect(0, 0, canvas.width, canvas.height)
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+  bitmap.close()
+  for (const quality of [0.85, 0.75, 0.65, 0.55]) {
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality))
+    if (!blob || blob.size > 1024 * 1024) continue
+    return await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('Não foi possível ler a capa.'))
+      reader.onerror = () => reject(new Error('Não foi possível ler a capa.'))
+      reader.readAsDataURL(blob)
+    })
+  }
+  throw new Error('Não foi possível comprimir a capa para 1 MB.')
 }
 
 export default function LearningSection({ user, connectionState, onConnect, onOpenConnections, onOpenEvents, connecting }: {
@@ -74,6 +101,9 @@ export default function LearningSection({ user, connectionState, onConnect, onOp
   const [resourceCategory, setResourceCategory] = useState('Programação')
   const [resourceLevel, setResourceLevel] = useState<TrackLevel | ''>('BEGINNER')
   const [resourceUrl, setResourceUrl] = useState('')
+  const [resourceCoverData, setResourceCoverData] = useState('')
+  const [resourceCoverError, setResourceCoverError] = useState('')
+  const [preparingResourceCover, setPreparingResourceCover] = useState(false)
 
   const refresh = useCallback(async () => {
     const { data } = await apiRequest<LearningHome>('/learning')
@@ -178,9 +208,10 @@ export default function LearningSection({ user, connectionState, onConnect, onOp
     try {
       await apiRequest('/learning/resources', {
         method: 'POST',
-        body: JSON.stringify({ title: resourceTitle, author: resourceAuthor || undefined, description: resourceDescription, category: resourceCategory, level: resourceLevel || undefined, url: resourceUrl }),
+        body: JSON.stringify({ title: resourceTitle, author: resourceAuthor || undefined, description: resourceDescription, category: resourceCategory, level: resourceLevel || undefined, url: resourceUrl, coverData: resourceCoverData || undefined }),
       })
       setResourceTitle(''); setResourceAuthor(''); setResourceDescription(''); setResourceUrl('')
+      setResourceCoverData(''); setResourceCoverError('')
       await refresh()
     } catch (cause) { setError(errorText(cause)) }
     finally { setBusy('') }
@@ -262,7 +293,7 @@ export default function LearningSection({ user, connectionState, onConnect, onOp
         <button className="learning-card-action" onClick={() => setSelectedId(track.id)}>{track.enrollment ? 'Continuar trilha' : 'Ver percurso'} <ArrowRight size={15} /></button>
       </article>)}</div> : <div className="learning-empty"><BookOpen size={22} /><strong>Estamos a preparar trilhas para este filtro.</strong><span>Experimenta outra área ou nível; o teu progresso fica guardado por conta.</span></div>}
 
-      {visibleResources.length > 0 && <section className="learning-resource-section"><div className="learning-section-title"><div><span className="welcome-kicker">BIBLIOTECA DA COMUNIDADE</span><h3>Materiais para continuar</h3></div><LibraryBig size={18} /></div><div className="learning-resource-grid">{visibleResources.map((resource) => <article className="learning-resource-card" key={resource.id}><span className="learning-resource-icon"><LibraryBig size={16} /></span><div><div className="learning-resource-card-tags"><span>{resource.category}</span>{resource.level && <span>{levelLabels[resource.level]}</span>}{!resource.isPublished && <span className="learning-draft-tag">Oculto</span>}</div><h4>{resource.title}</h4>{resource.author && <small>Por {resource.author}</small>}<p>{resource.description}</p><a href={resource.url} target="_blank" rel="noreferrer">Abrir material <ExternalLink size={13} /></a></div>{user.role === 'ADMIN' && <button className="learning-resource-visibility" onClick={() => void runAction(`resource-${resource.id}`, () => apiRequest(`/learning/resources/${resource.id}`, { method: 'PATCH', body: JSON.stringify({ isPublished: !resource.isPublished }) }))}>{resource.isPublished ? 'Ocultar' : 'Publicar'}</button>}</article>)}</div></section>}
+      {visibleResources.length > 0 && <section className="learning-resource-section"><div className="learning-section-title"><div><span className="welcome-kicker">BIBLIOTECA DA COMUNIDADE</span><h3>Materiais para continuar</h3></div><LibraryBig size={18} /></div><div className="learning-resource-grid">{visibleResources.map((resource) => <article className="learning-resource-card" key={resource.id}><span className="learning-resource-cover">{resource.coverImageUrl ? <img src={resource.coverImageUrl} alt={`Capa de ${resource.title}`} loading="lazy" /> : <LibraryBig size={18} />}</span><div><div className="learning-resource-card-tags"><span>{resource.category}</span>{resource.level && <span>{levelLabels[resource.level]}</span>}{!resource.isPublished && <span className="learning-draft-tag">Oculto</span>}</div><h4>{resource.title}</h4>{resource.author && <small>Por {resource.author}</small>}<p>{resource.description}</p><a href={resource.url} target="_blank" rel="noreferrer">Abrir material <ExternalLink size={13} /></a></div>{user.role === 'ADMIN' && <button className="learning-resource-visibility" onClick={() => void runAction(`resource-${resource.id}`, () => apiRequest(`/learning/resources/${resource.id}`, { method: 'PATCH', body: JSON.stringify({ isPublished: !resource.isPublished }) }))}>{resource.isPublished ? 'Ocultar' : 'Publicar'}</button>}</article>)}</div></section>}
 
       {learning?.suggestedEvents.length ? <section className="learning-resource-section"><div className="learning-section-title"><div><span className="welcome-kicker">A APRENDER EM COMUNIDADE</span><h3>Eventos relacionados</h3></div><CalendarDays size={18} /></div><div className="learning-event-suggestions">{learning.suggestedEvents.map((event) => <article className="learning-event-suggestion" key={event.id}>{event.imageUrl && <img src={event.imageUrl} alt="" loading="lazy" />}<div><span>{event.category} · {new Date(event.startsAt).toLocaleDateString('pt-AO', { day: 'numeric', month: 'short' })}</span><h4>{event.title}</h4><p>{event.description}</p><small>{event.location || (event.meetingUrl ? 'Online' : 'Detalhes na página de actividades')}</small></div><button type="button" onClick={onOpenEvents}>Ver actividades <ArrowRight size={13} /></button></article>)}</div></section> : null}
 
@@ -283,7 +314,7 @@ export default function LearningSection({ user, connectionState, onConnect, onOp
           <button className="learning-primary" disabled={busy === 'create-track'}>{busy === 'create-track' ? 'A criar…' : 'Guardar rascunho'}</button>
         </form>
       </details>}
-      {user.role === 'ADMIN' && <details className="learning-admin-create"><summary><span><LibraryBig size={16} /> Gerir biblioteca de aprendizagem</span><Plus size={16} /></summary><form onSubmit={(event) => void saveResource(event)}><div className="learning-admin-form-heading"><h2>Adicionar material</h2><p>Publica um e-book ou recurso recomendado. Usa um link que a comunidade possa abrir legalmente.</p></div><div className="learning-admin-fields"><label>Título<input required minLength={3} maxLength={160} value={resourceTitle} onChange={(event) => setResourceTitle(event.target.value)} /></label><label>Autor (opcional)<input maxLength={160} value={resourceAuthor} onChange={(event) => setResourceAuthor(event.target.value)} /></label><label>Área<input required minLength={2} maxLength={80} value={resourceCategory} onChange={(event) => setResourceCategory(event.target.value)} /></label><label>Nível<select value={resourceLevel} onChange={(event) => setResourceLevel(event.target.value as TrackLevel | '')}><option value="">Todos os níveis</option>{Object.entries(levelLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label></div><label className="learning-admin-description">Descrição<textarea required minLength={10} maxLength={1000} value={resourceDescription} onChange={(event) => setResourceDescription(event.target.value)} /></label><label className="learning-admin-description">Link do material<input required type="url" value={resourceUrl} onChange={(event) => setResourceUrl(event.target.value)} placeholder="https://…" /></label><button className="learning-primary" disabled={busy === 'create-resource'}>{busy === 'create-resource' ? 'A publicar…' : 'Publicar material'}</button></form></details>}
+      {user.role === 'ADMIN' && <details className="learning-admin-create"><summary><span><LibraryBig size={16} /> Gerir biblioteca de aprendizagem</span><Plus size={16} /></summary><form onSubmit={(event) => void saveResource(event)}><div className="learning-admin-form-heading"><h2>Adicionar material</h2><p>Publica um e-book ou recurso recomendado. Usa um link que a comunidade possa abrir legalmente.</p></div><div className="learning-admin-fields"><label>Título<input required minLength={3} maxLength={160} value={resourceTitle} onChange={(event) => setResourceTitle(event.target.value)} /></label><label>Autor (opcional)<input maxLength={160} value={resourceAuthor} onChange={(event) => setResourceAuthor(event.target.value)} /></label><label>Área<input required minLength={2} maxLength={80} value={resourceCategory} onChange={(event) => setResourceCategory(event.target.value)} /></label><label>Nível<select value={resourceLevel} onChange={(event) => setResourceLevel(event.target.value as TrackLevel | '')}><option value="">Todos os níveis</option>{Object.entries(levelLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label></div><label className="learning-admin-description">Descrição<textarea required minLength={10} maxLength={1000} value={resourceDescription} onChange={(event) => setResourceDescription(event.target.value)} /></label><label className="learning-admin-description">Link do material<input required type="url" value={resourceUrl} onChange={(event) => setResourceUrl(event.target.value)} placeholder="https://…" /></label><div className="learning-resource-cover-picker"><span>Capa do livro <small>Opcional · até 1 MB após compressão</small></span>{resourceCoverData && <div className="learning-resource-cover-preview"><img src={resourceCoverData} alt="Pré-visualização da capa" /><button type="button" className="learning-secondary" onClick={() => setResourceCoverData('')}><X size={13} /> Remover capa</button></div>}<label className="learning-resource-file-button"><ImagePlus size={15} />{preparingResourceCover ? 'A preparar imagem…' : resourceCoverData ? 'Escolher outra imagem' : 'Adicionar imagem do livro'}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={preparingResourceCover || busy === 'create-resource'} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; if (!file) return; setPreparingResourceCover(true); setResourceCoverError(''); void prepareResourceCover(file).then(setResourceCoverData).catch((cause: unknown) => setResourceCoverError(cause instanceof Error ? cause.message : 'Não foi possível preparar a imagem.')).finally(() => setPreparingResourceCover(false)) }} /></label>{resourceCoverError && <span className="learning-resource-cover-error" role="alert">{resourceCoverError}</span>}</div><button className="learning-primary" disabled={busy === 'create-resource' || preparingResourceCover}>{busy === 'create-resource' ? 'A publicar…' : 'Publicar material'}</button></form></details>}
     </>}
   </section>
 }

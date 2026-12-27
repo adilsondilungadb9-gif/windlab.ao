@@ -63,11 +63,15 @@ export async function getLearningHome(userId: string, includeDrafts: boolean) {
     select: { id: true, title: true, description: true, category: true, startsAt: true, imageUrl: true, location: true, meetingUrl: true },
   })
   const eventImages = await resolveStorageMedia(upcomingEvents.map((event) => event.imageUrl))
+  const resourceImages = await resolveStorageMedia(resources.map((resource) => resource.coverImageUrl))
 
   return {
     level: learningLevel(xp._sum.points ?? 0),
     recentXp,
-    resources,
+    resources: resources.map((resource) => ({
+      ...resource,
+      coverImageUrl: resource.coverImageUrl ? resourceImages.get(resource.coverImageUrl) ?? resource.coverImageUrl : null,
+    })),
     suggestedEvents: upcomingEvents.map((event) => ({
       ...event,
       startsAt: event.startsAt.toISOString(),
@@ -94,15 +98,17 @@ export async function getLearningHome(userId: string, includeDrafts: boolean) {
   }
 }
 
-export async function createLearningResource(userId: string, input: z.infer<typeof createLearningResourceSchema>) {
+export async function createLearningResource(userId: string, input: z.infer<typeof createLearningResourceSchema>, coverImageUrl: string | null = null) {
+  const { coverData: _coverData, ...resourceInput } = input
   const resource = await prisma.learningResource.create({
     data: {
-      title: input.title,
-      author: input.author || null,
-      description: input.description,
-      category: input.category,
-      level: input.level ?? null,
-      url: input.url,
+      title: resourceInput.title,
+      author: resourceInput.author || null,
+      description: resourceInput.description,
+      category: resourceInput.category,
+      level: resourceInput.level ?? null,
+      url: resourceInput.url,
+      coverImageUrl,
       isPublished: true,
       createdById: userId,
     },

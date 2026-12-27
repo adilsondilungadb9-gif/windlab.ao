@@ -27,6 +27,7 @@ export const createLearningResourceSchema = z.object({
   category: z.string().trim().min(2).max(80),
   level: z.enum(['BEGINNER', 'INTERMEDIATE', 'ADVANCED']).optional(),
   url: z.string().url().max(2048),
+  coverData: z.string().max(1_500_000).optional(),
 })
 
 export const updateLearningResourceSchema = z.object({ isPublished: z.boolean() }).strict()
