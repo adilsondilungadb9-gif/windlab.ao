@@ -8,7 +8,7 @@ type LearningStep = {
   estimatedMinutes: number; projectRequired: boolean
 }
 type LearningSubmission = { id: string; stepId: string; title: string; description: string; projectUrl: string | null; postId: string | null; submittedAt: string }
-type LearningEnrollment = { id: string; currentLevel: TrackLevel; weeklyHours: number; goal: string | null; startedAt: string; completedAt: string | null; progress: { stepId: string; completedAt: string }[]; submissions: LearningSubmission[] }
+type LearningEnrollment = { id: string; currentLevel: TrackLevel; weeklyHours: number; goal: string | null; startedAt: string; completedAt: string | null; progress: { stepId: string; completedAt: string }[]; studies: { stepId: string; studiedAt: string }[]; submissions: LearningSubmission[] }
 type TrackLevel = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED'
 type LearningTrack = {
   id: string; slug: string; title: string; description: string; category: string; level: TrackLevel; durationWeeks: number
@@ -125,6 +125,11 @@ export default function LearningSection({ user, connectionState, onConnect, onOp
     return runAction(`step-${step.id}`, () => apiRequest(`/learning/steps/${step.id}/complete`, { method: 'POST' }))
   }
 
+  const markStepStudied = (step: LearningStep, studied: boolean) => {
+    if (!selectedTrack) return
+    return runAction(`study-${step.id}`, () => apiRequest(`/learning/steps/${step.id}/study`, { method: 'PATCH', body: JSON.stringify({ studied }) }))
+  }
+
   const openSubmission = (step: LearningStep) => {
     setSubmissionStepId(step.id)
     setProjectTitle(step.title)
@@ -218,6 +223,7 @@ export default function LearningSection({ user, connectionState, onConnect, onOp
           <div className="learning-section-title"><div><span className="welcome-kicker">O PERCURSO</span><h3>Etapas da trilha</h3></div><span>{selectedTrack.steps.length} etapas</span></div>
           {selectedTrack.steps.map((step, index) => {
             const done = Boolean(selectedTrack.enrollment?.progress.some((item) => item.stepId === step.id))
+            const studied = done || Boolean((selectedTrack.enrollment?.studies ?? []).some((item) => item.stepId === step.id))
             const canStart = selectedTrack.steps.slice(0, index).every((previous) => selectedTrack.enrollment?.progress.some((item) => item.stepId === previous.id))
             const submission = selectedTrack.enrollment?.submissions.find((item) => item.stepId === step.id)
             const isOpen = submissionStepId === step.id
@@ -235,8 +241,8 @@ export default function LearningSection({ user, connectionState, onConnect, onOp
                   <div className="learning-form-actions"><button type="button" className="learning-secondary" onClick={() => setSubmissionStepId('')}>Cancelar</button><button className="learning-primary" disabled={busy === `submit-${step.id}`}>{busy === `submit-${step.id}` ? 'A guardar…' : 'Entregar projecto'}</button></div>
                 </form>}
               </div>
-              {selectedTrack.enrollment && !done && <div className="learning-step-actions">{!canStart ? <span className="learning-locked-step">Conclui a etapa anterior</span> : step.projectRequired && !submission ? <button className="learning-secondary" onClick={() => openSubmission(step)}>Entregar projecto</button> : <button className="learning-complete" disabled={Boolean(busy)} onClick={() => void completeStep(step)}>{busy === `step-${step.id}` ? 'A guardar…' : 'Concluir · +10 XP'}</button>}</div>}
-              {done && <span className="learning-done-label">Concluída</span>}
+              {selectedTrack.enrollment && !done && <div className="learning-step-actions"><button type="button" className={`learning-study-toggle ${studied ? 'is-studied' : ''}`} aria-pressed={studied} disabled={Boolean(busy)} onClick={() => void markStepStudied(step, !studied)}>{busy === `study-${step.id}` ? 'A guardar…' : studied ? <><Check size={13} /> Estudado</> : 'Marcar estudado'}</button>{!canStart ? <span className="learning-locked-step">Conclui a etapa anterior</span> : step.projectRequired && !submission ? <button className="learning-secondary" onClick={() => openSubmission(step)}>Entregar projecto</button> : <button className="learning-complete" disabled={Boolean(busy)} onClick={() => void completeStep(step)}>{busy === `step-${step.id}` ? 'A guardar…' : 'Aprendi · +10 XP'}</button>}</div>}
+              {done && <span className="learning-done-label"><Check size={13} /> Aprendido</span>}
             </article>
           })}
         </div>

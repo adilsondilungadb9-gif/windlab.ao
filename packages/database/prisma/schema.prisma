@@ -252,6 +252,7 @@ model LearningStep {
   updatedAt       DateTime @updatedAt
   track           LearningTrack @relation(fields: [trackId], references: [id], onDelete: Cascade)
   progress        LearningProgress[]
+  studies         LearningStepStudy[]
   submissions     LearningSubmission[]
 
   @@unique([trackId, position])
@@ -271,6 +272,7 @@ model LearningEnrollment {
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   track       LearningTrack @relation(fields: [trackId], references: [id], onDelete: Cascade)
   progress    LearningProgress[]
+  studies     LearningStepStudy[]
   submissions LearningSubmission[]
 
   @@unique([userId, trackId])
@@ -286,6 +288,17 @@ model LearningProgress {
 
   @@id([enrollmentId, stepId])
   @@index([stepId, completedAt])
+}
+
+model LearningStepStudy {
+  enrollmentId String   @db.Uuid
+  stepId       String   @db.Uuid
+  studiedAt    DateTime @default(now())
+  enrollment   LearningEnrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  step         LearningStep @relation(fields: [stepId], references: [id], onDelete: Cascade)
+
+  @@id([enrollmentId, stepId])
+  @@index([stepId, studiedAt])
 }
 
 model LearningSubmission {

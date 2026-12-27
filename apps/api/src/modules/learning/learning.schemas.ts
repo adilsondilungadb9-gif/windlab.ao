@@ -37,6 +37,8 @@ export const enrollTrackSchema = z.object({
   goal: z.string().trim().max(500).optional().or(z.literal('')),
 })
 
+export const markLearningStepStudiedSchema = z.object({ studied: z.boolean() }).strict()
+
 export const submitLearningProjectSchema = z.object({
   title: z.string().trim().min(3).max(160),
   description: z.string().trim().min(10).max(2000),

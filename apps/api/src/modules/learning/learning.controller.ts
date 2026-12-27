@@ -7,11 +7,12 @@ import {
   enrollInTrack,
   getLearningHome,
   listLearningPeers,
+  markLearningStepStudied,
   setLearningTrackPublished,
   setLearningResourcePublished,
   submitLearningProject,
 } from './learning.service.js'
-import { createLearningResourceSchema, createTrackSchema, enrollTrackSchema, submitLearningProjectSchema, updateLearningResourceSchema, updateTrackSchema } from './learning.schemas.js'
+import { createLearningResourceSchema, createTrackSchema, enrollTrackSchema, markLearningStepStudiedSchema, submitLearningProjectSchema, updateLearningResourceSchema, updateTrackSchema } from './learning.schemas.js'
 
 function userId(req: Request) {
   if (!req.auth) throw new AppError(401, 'AUTHENTICATION_REQUIRED', 'Inicia sessão para continuar.')
@@ -72,6 +73,13 @@ export async function enrollLearningTrackController(req: Request, res: Response)
 export async function completeLearningStepController(req: Request, res: Response) {
   const stepId = routeId(req.params.stepId, 'da etapa')
   res.status(200).json({ data: await completeLearningStep(userId(req), stepId) })
+}
+
+export async function markLearningStepStudiedController(req: Request, res: Response) {
+  const stepId = routeId(req.params.stepId, 'da etapa')
+  const parsed = markLearningStepStudiedSchema.safeParse(req.body)
+  if (!parsed.success) throw new AppError(400, 'INVALID_LEARNING_STEP_MARK', 'Indica se já estudaste esta etapa.')
+  res.status(200).json({ data: await markLearningStepStudied(userId(req), stepId, parsed.data.studied) })
 }
 
 export async function submitLearningProjectController(req: Request, res: Response) {

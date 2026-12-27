@@ -33,7 +33,7 @@ export async function getLearningHome(userId: string, includeDrafts: boolean) {
       orderBy: [{ isPublished: 'desc' }, { createdAt: 'asc' }],
       include: {
         steps: { orderBy: { position: 'asc' } },
-        enrollments: { where: { userId }, include: { progress: true, submissions: true } },
+        enrollments: { where: { userId }, include: { progress: true, studies: true, submissions: true } },
         _count: { select: { enrollments: true } },
       },
     }),
@@ -86,6 +86,7 @@ export async function getLearningHome(userId: string, includeDrafts: boolean) {
           startedAt: enrollment.startedAt,
           completedAt: enrollment.completedAt,
           progress: enrollment.progress,
+          studies: enrollment.studies,
           submissions: enrollment.submissions,
         } : null,
       }
@@ -157,6 +158,11 @@ async function awardXp(tx: Prisma.TransactionClient, userId: string, action: 'ST
 }
 
 async function completeStepWithinTransaction(tx: Prisma.TransactionClient, enrollmentId: string, trackId: string, stepId: string, userId: string) {
+  await tx.learningStepStudy.upsert({
+    where: { enrollmentId_stepId: { enrollmentId, stepId } },
+    create: { enrollmentId, stepId },
+    update: {},
+  })
   await tx.learningProgress.upsert({
     where: { enrollmentId_stepId: { enrollmentId, stepId } },
     create: { enrollmentId, stepId },
@@ -170,6 +176,23 @@ async function completeStepWithinTransaction(tx: Prisma.TransactionClient, enrol
   if (totalSteps > 0 && completedSteps >= totalSteps) {
     await tx.learningEnrollment.update({ where: { id: enrollmentId }, data: { completedAt: new Date() } })
   }
+}
+
+export async function markLearningStepStudied(userId: string, stepId: string, studied: boolean) {
+  const step = await prisma.learningStep.findUnique({ where: { id: stepId }, select: { id: true, trackId: true } })
+  if (!step) throw new AppError(404, 'LEARNING_STEP_NOT_FOUND', 'A etapa não foi encontrada.')
+  const enrollment = await prisma.learningEnrollment.findUnique({ where: { userId_trackId: { userId, trackId: step.trackId } }, select: { id: true } })
+  if (!enrollment) throw new AppError(409, 'LEARNING_ENROLLMENT_REQUIRED', 'Inscreve-te na trilha para guardar o teu progresso.')
+  if (studied) {
+    await prisma.learningStepStudy.upsert({
+      where: { enrollmentId_stepId: { enrollmentId: enrollment.id, stepId } },
+      create: { enrollmentId: enrollment.id, stepId },
+      update: {},
+    })
+  } else {
+    await prisma.learningStepStudy.deleteMany({ where: { enrollmentId: enrollment.id, stepId } })
+  }
+  return { stepId, studied }
 }
 
 async function requirePreviousStepsCompleted(tx: Prisma.TransactionClient, enrollmentId: string, trackId: string, position: number) {

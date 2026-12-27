@@ -10,6 +10,7 @@ import {
   enrollLearningTrackController,
   learningHomeController,
   learningPeersController,
+  markLearningStepStudiedController,
   publishLearningTrackController,
   publishLearningResourceController,
   submitLearningProjectController,
@@ -30,4 +31,5 @@ learningRoutes.patch('/resources/:resourceId', requireAdmin, originGuard, asyncH
 learningRoutes.post('/tracks/:trackId/enroll', originGuard, asyncHandler(enrollLearningTrackController))
 learningRoutes.get('/tracks/:trackId/peers', asyncHandler(learningPeersController))
 learningRoutes.post('/steps/:stepId/complete', originGuard, asyncHandler(completeLearningStepController))
+learningRoutes.patch('/steps/:stepId/study', originGuard, asyncHandler(markLearningStepStudiedController))
 learningRoutes.post('/steps/:stepId/submissions', originGuard, asyncHandler(submitLearningProjectController))
