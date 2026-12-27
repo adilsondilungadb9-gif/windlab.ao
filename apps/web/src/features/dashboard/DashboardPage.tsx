@@ -77,7 +77,7 @@ function DashboardPage({ user, onLogout, onProfileUpdated }: { user: AuthUser; o
                   : active === 'Ligações'
                     ? <ConnectionsSection connections={connectionData.connections} loading={connectionData.loading} saving={connectionData.saving} error={connectionData.error} onDecide={connectionData.decide} onRemove={connectionData.remove} onExplore={() => setActive('Explorar membros')} />
                     : active === 'Aprendizagem'
-                      ? <LearningSection user={user} connectionState={connectionData.stateFor} onConnect={connectionData.sendRequest} onOpenConnections={() => setActive('Ligações')} connecting={connectionData.saving} />
+                      ? <LearningSection user={user} connectionState={connectionData.stateFor} onConnect={connectionData.sendRequest} onOpenConnections={() => setActive('Ligações')} onOpenEvents={() => setActive('Actividades')} connecting={connectionData.saving} />
                       : <EventsSection user={user} events={eventData.events} loading={eventData.loading} saving={eventData.saving} error={eventData.error} onRegister={eventData.register} onCreate={eventData.create} onUpdate={eventData.update} onDelete={eventData.remove} />}
         </main>
         {(active === 'Início' || active === 'Comunidade') && <DashboardRightRail user={user} profile={profile} posts={feed.posts} members={memberData.members} onSelect={setActive} />}

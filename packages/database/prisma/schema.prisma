@@ -96,6 +96,7 @@ model User {
   projectInvitations    ProjectInvitation[]
   learningEnrollments   LearningEnrollment[]
   learningTracksCreated LearningTrack[]     @relation("LearningTrackCreator")
+  learningResourcesCreated LearningResource[] @relation("LearningResourceCreator")
   xpEntries             XpEntry[]
 }
 
@@ -218,6 +219,23 @@ model LearningTrack {
   enrollments LearningEnrollment[]
 
   @@index([isPublished, category, createdAt])
+}
+
+model LearningResource {
+  id          String        @id @default(uuid()) @db.Uuid
+  title       String        @db.VarChar(160)
+  author      String?       @db.VarChar(160)
+  description String        @db.VarChar(1000)
+  category    String        @db.VarChar(80)
+  level       LearningLevel?
+  url         String        @db.VarChar(2048)
+  isPublished Boolean       @default(false)
+  createdById String?       @db.Uuid
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  createdBy   User?         @relation("LearningResourceCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([isPublished, category, level, createdAt])
 }
 
 model LearningStep {

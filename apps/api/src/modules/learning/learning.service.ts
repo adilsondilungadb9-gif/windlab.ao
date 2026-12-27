@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto'
 import { Prisma, prisma } from '@windlab/database'
 import { AppError } from '../../lib/AppError.js'
 import { invalidateReadCaches } from '../../lib/memory-cache.js'
-import type { createTrackSchema, enrollTrackSchema, submitLearningProjectSchema } from './learning.schemas.js'
+import { resolveStorageMedia } from '../../lib/storage-media.js'
+import type { createLearningResourceSchema, createTrackSchema, enrollTrackSchema, submitLearningProjectSchema } from './learning.schemas.js'
 import type { z } from 'zod'
 
 const levels = [
@@ -26,7 +27,7 @@ export function learningLevel(totalXp: number) {
 }
 
 export async function getLearningHome(userId: string, includeDrafts: boolean) {
-  const [tracks, xp, recentXp] = await Promise.all([
+  const [tracks, xp, recentXp, resources] = await Promise.all([
     prisma.learningTrack.findMany({
       where: includeDrafts ? undefined : { OR: [{ isPublished: true }, { enrollments: { some: { userId } } }] },
       orderBy: [{ isPublished: 'desc' }, { createdAt: 'asc' }],
@@ -43,11 +44,35 @@ export async function getLearningHome(userId: string, includeDrafts: boolean) {
       take: 5,
       select: { id: true, action: true, points: true, createdAt: true },
     }),
+    prisma.learningResource.findMany({
+      where: includeDrafts ? undefined : { isPublished: true },
+      orderBy: [{ isPublished: 'desc' }, { createdAt: 'desc' }],
+      take: 20,
+    }),
   ])
+
+  const enrolledCategories = [...new Set(tracks.filter((track) => track.enrollments.length > 0).map((track) => track.category))]
+  const upcomingEvents = await prisma.event.findMany({
+    where: {
+      status: 'UPCOMING',
+      startsAt: { gte: new Date() },
+      ...(enrolledCategories.length ? { OR: enrolledCategories.map((category) => ({ category: { contains: category, mode: 'insensitive' as const } })) } : {}),
+    },
+    orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
+    take: 6,
+    select: { id: true, title: true, description: true, category: true, startsAt: true, imageUrl: true, location: true, meetingUrl: true },
+  })
+  const eventImages = await resolveStorageMedia(upcomingEvents.map((event) => event.imageUrl))
 
   return {
     level: learningLevel(xp._sum.points ?? 0),
     recentXp,
+    resources,
+    suggestedEvents: upcomingEvents.map((event) => ({
+      ...event,
+      startsAt: event.startsAt.toISOString(),
+      imageUrl: event.imageUrl ? eventImages.get(event.imageUrl) ?? event.imageUrl : null,
+    })),
     tracks: tracks.map(({ enrollments, _count, ...track }) => {
       const enrollment = enrollments[0] ?? null
       return {
@@ -66,6 +91,29 @@ export async function getLearningHome(userId: string, includeDrafts: boolean) {
       }
     }),
   }
+}
+
+export async function createLearningResource(userId: string, input: z.infer<typeof createLearningResourceSchema>) {
+  const resource = await prisma.learningResource.create({
+    data: {
+      title: input.title,
+      author: input.author || null,
+      description: input.description,
+      category: input.category,
+      level: input.level ?? null,
+      url: input.url,
+      isPublished: true,
+      createdById: userId,
+    },
+  })
+  invalidateReadCaches('profiles')
+  return resource
+}
+
+export async function setLearningResourcePublished(resourceId: string, isPublished: boolean) {
+  const resource = await prisma.learningResource.findUnique({ where: { id: resourceId }, select: { id: true } })
+  if (!resource) throw new AppError(404, 'LEARNING_RESOURCE_NOT_FOUND', 'O material não foi encontrado.')
+  return prisma.learningResource.update({ where: { id: resourceId }, data: { isPublished } })
 }
 
 export async function createLearningTrack(userId: string, input: z.infer<typeof createTrackSchema>) {

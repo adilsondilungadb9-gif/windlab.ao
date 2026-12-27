@@ -20,6 +20,17 @@ export const createTrackSchema = z.object({
 
 export const updateTrackSchema = z.object({ isPublished: z.boolean() }).strict()
 
+export const createLearningResourceSchema = z.object({
+  title: z.string().trim().min(3).max(160),
+  author: z.string().trim().max(160).optional().or(z.literal('')),
+  description: z.string().trim().min(10).max(1000),
+  category: z.string().trim().min(2).max(80),
+  level: z.enum(['BEGINNER', 'INTERMEDIATE', 'ADVANCED']).optional(),
+  url: z.string().url().max(2048),
+})
+
+export const updateLearningResourceSchema = z.object({ isPublished: z.boolean() }).strict()
+
 export const enrollTrackSchema = z.object({
   currentLevel: z.enum(['BEGINNER', 'INTERMEDIATE', 'ADVANCED']),
   weeklyHours: z.number().int().min(1).max(40),

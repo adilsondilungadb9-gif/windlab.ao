@@ -2,14 +2,16 @@ import type { Request, Response } from 'express'
 import { AppError } from '../../lib/AppError.js'
 import {
   completeLearningStep,
+  createLearningResource,
   createLearningTrack,
   enrollInTrack,
   getLearningHome,
   listLearningPeers,
   setLearningTrackPublished,
+  setLearningResourcePublished,
   submitLearningProject,
 } from './learning.service.js'
-import { createTrackSchema, enrollTrackSchema, submitLearningProjectSchema, updateTrackSchema } from './learning.schemas.js'
+import { createLearningResourceSchema, createTrackSchema, enrollTrackSchema, submitLearningProjectSchema, updateLearningResourceSchema, updateTrackSchema } from './learning.schemas.js'
 
 function userId(req: Request) {
   if (!req.auth) throw new AppError(401, 'AUTHENTICATION_REQUIRED', 'Inicia sessão para continuar.')
@@ -42,6 +44,21 @@ export async function publishLearningTrackController(req: Request, res: Response
   if (!parsed.success) throw new AppError(400, 'INVALID_LEARNING_TRACK_UPDATE', 'Indica se a trilha deve ficar publicada ou em rascunho.')
   const track = await setLearningTrackPublished(trackId, parsed.data.isPublished)
   res.status(200).json({ data: { track } })
+}
+
+export async function createLearningResourceController(req: Request, res: Response) {
+  const parsed = createLearningResourceSchema.safeParse(req.body)
+  if (!parsed.success) throw new AppError(400, 'INVALID_LEARNING_RESOURCE', 'Revê o título, a descrição, a área e o link do material.', parsed.error.issues)
+  const resource = await createLearningResource(userId(req), parsed.data)
+  res.status(201).json({ data: { resource } })
+}
+
+export async function publishLearningResourceController(req: Request, res: Response) {
+  const resourceId = routeId(req.params.resourceId, 'do material')
+  const parsed = updateLearningResourceSchema.safeParse(req.body)
+  if (!parsed.success) throw new AppError(400, 'INVALID_LEARNING_RESOURCE_UPDATE', 'Indica se o material deve ficar publicado ou oculto.')
+  const resource = await setLearningResourcePublished(resourceId, parsed.data.isPublished)
+  res.status(200).json({ data: { resource } })
 }
 
 export async function enrollLearningTrackController(req: Request, res: Response) {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
-import { ArrowLeft, ArrowRight, BookOpen, Check, CircleAlert, Clock3, ExternalLink, GraduationCap, LockKeyhole, Plus, Rocket, Sparkles, UsersRound } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, Check, CircleAlert, Clock3, ExternalLink, GraduationCap, LibraryBig, LockKeyhole, Plus, Rocket, Sparkles, UsersRound } from 'lucide-react'
 import type { AuthUser } from '@windlab/shared'
 import { ApiRequestError, apiRequest } from '../../../services/apiClient'
 
@@ -16,7 +16,9 @@ type LearningTrack = {
 }
 type LevelSummary = { number: number; title: string; minXp: number; totalXp: number; progress: number; nextLevel: { number: number; title: string; minXp: number } | null }
 type RecentXp = { id: string; action: 'STEP_COMPLETED' | 'PROJECT_SUBMITTED'; points: number; createdAt: string }
-type LearningHome = { level: LevelSummary; tracks: LearningTrack[]; recentXp: RecentXp[] }
+type LearningResource = { id: string; title: string; author: string | null; description: string; category: string; level: TrackLevel | null; url: string; isPublished: boolean }
+type SuggestedEvent = { id: string; title: string; description: string; category: string; startsAt: string; imageUrl: string | null; location: string | null; meetingUrl: string | null }
+type LearningHome = { level: LevelSummary; tracks: LearningTrack[]; recentXp: RecentXp[]; resources: LearningResource[]; suggestedEvents: SuggestedEvent[] }
 type Peer = { id: string; username: string; fullName: string; photoUrl: string | null; professionalArea: string | null; completedSteps: number; difference: number }
 type TrackStepDraft = { title: string; description: string; outcome: string; estimatedMinutes: number; projectRequired: boolean }
 type ConnectionState = { type: 'RECEIVED' | 'PENDING' | 'CONNECTED' } | null
@@ -35,11 +37,12 @@ function minutesLabel(value: number) {
   return minutes ? `${hours} h ${minutes} min` : `${hours} h`
 }
 
-export default function LearningSection({ user, connectionState, onConnect, onOpenConnections, connecting }: {
+export default function LearningSection({ user, connectionState, onConnect, onOpenConnections, onOpenEvents, connecting }: {
   user: AuthUser
   connectionState: (username: string) => ConnectionState
   onConnect: (username: string) => Promise<boolean>
   onOpenConnections: () => void
+  onOpenEvents: () => void
   connecting: boolean
 }) {
   const [learning, setLearning] = useState<LearningHome | null>(null)
@@ -63,6 +66,14 @@ export default function LearningSection({ user, connectionState, onConnect, onOp
   const [trackLevel, setTrackLevel] = useState<TrackLevel>('BEGINNER')
   const [trackWeeks, setTrackWeeks] = useState(4)
   const [trackSteps, setTrackSteps] = useState<TrackStepDraft[]>([{ ...initialTrackStep }, { ...initialTrackStep }])
+  const [levelFilter, setLevelFilter] = useState<TrackLevel>('BEGINNER')
+  const [categoryFilter, setCategoryFilter] = useState('')
+  const [resourceTitle, setResourceTitle] = useState('')
+  const [resourceAuthor, setResourceAuthor] = useState('')
+  const [resourceDescription, setResourceDescription] = useState('')
+  const [resourceCategory, setResourceCategory] = useState('Programação')
+  const [resourceLevel, setResourceLevel] = useState<TrackLevel | ''>('BEGINNER')
+  const [resourceUrl, setResourceUrl] = useState('')
 
   const refresh = useCallback(async () => {
     const { data } = await apiRequest<LearningHome>('/learning')
@@ -79,6 +90,10 @@ export default function LearningSection({ user, connectionState, onConnect, onOp
   }, [])
 
   const selectedTrack = useMemo(() => learning?.tracks.find((track) => track.id === selectedId) ?? null, [learning, selectedId])
+  const categories = useMemo(() => [...new Set(learning?.tracks.map((track) => track.category) ?? [])].sort((a, b) => a.localeCompare(b, 'pt')), [learning])
+  const visibleTracks = useMemo(() => (learning?.tracks ?? []).filter((track) => track.level === levelFilter && (!categoryFilter || track.category === categoryFilter))
+    .sort((a, b) => Number(b.slug === 'logica-de-programacao-iniciante') - Number(a.slug === 'logica-de-programacao-iniciante') || a.title.localeCompare(b.title, 'pt')), [learning, levelFilter, categoryFilter])
+  const visibleResources = (learning?.resources ?? []).filter((resource) => (user.role === 'ADMIN' || resource.isPublished) && (!categoryFilter || resource.category === categoryFilter) && (!resource.level || resource.level === levelFilter))
   useEffect(() => {
     if (!selectedTrack?.enrollment) { setPeers([]); return }
     let active = true
@@ -151,6 +166,21 @@ export default function LearningSection({ user, connectionState, onConnect, onOp
     finally { setBusy('') }
   }
 
+  const saveResource = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setBusy('create-resource')
+    setError('')
+    try {
+      await apiRequest('/learning/resources', {
+        method: 'POST',
+        body: JSON.stringify({ title: resourceTitle, author: resourceAuthor || undefined, description: resourceDescription, category: resourceCategory, level: resourceLevel || undefined, url: resourceUrl }),
+      })
+      setResourceTitle(''); setResourceAuthor(''); setResourceDescription(''); setResourceUrl('')
+      await refresh()
+    } catch (cause) { setError(errorText(cause)) }
+    finally { setBusy('') }
+  }
+
   const togglePublished = (track: LearningTrack) => runAction(`publish-${track.id}`, () => apiRequest(`/learning/tracks/${track.id}`, {
     method: 'PATCH', body: JSON.stringify({ isPublished: !track.isPublished }),
   }))
@@ -182,7 +212,7 @@ export default function LearningSection({ user, connectionState, onConnect, onOp
           {user.role === 'ADMIN' && <button className="learning-admin-toggle" disabled={busy === `publish-${selectedTrack.id}`} onClick={() => void togglePublished(selectedTrack)}>{selectedTrack.isPublished ? 'Retirar da comunidade' : 'Publicar trilha'}</button>}
         </header>
 
-        {!selectedTrack.enrollment ? <form className="learning-start-form" onSubmit={(event) => void enroll(event)}><div className="learning-start-copy"><strong>Vamos ajustar o plano ao teu ritmo.</strong><p>O percurso mantém as mesmas etapas; estimamos a duração pelo tempo que podes dedicar.</p></div><div className="learning-start-fields"><label>Nível actual<select value={currentLevel} onChange={(event) => setCurrentLevel(event.target.value as TrackLevel)}>{Object.entries(levelLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label><label>Horas de estudo por semana<select value={weeklyHours} onChange={(event) => setWeeklyHours(Number(event.target.value))}>{[1, 2, 3, 4, 6, 8, 10].map((hours) => <option key={hours} value={hours}>{hours} {hours === 1 ? 'hora' : 'horas'}</option>)}</select></label><label className="learning-goal-field">O teu objectivo <span>Opcional</span><input maxLength={500} value={learningGoal} onChange={(event) => setLearningGoal(event.target.value)} placeholder="Ex.: criar o meu primeiro portfólio" /></label></div><div className="learning-start-footer"><small>Duração estimada: {Math.max(1, Math.ceil(selectedTrack.steps.reduce((sum, step) => sum + step.estimatedMinutes, 0) / (weeklyHours * 60)))} semanas</small><button className="learning-primary" disabled={busy === `enroll-${selectedTrack.id}`}>{busy === `enroll-${selectedTrack.id}` ? 'A iniciar…' : 'Começar trilha'} <ArrowRight size={16} /></button></div></form> : <div className="learning-progress-panel"><div><strong>{selectedTrack.enrollment.completedAt ? 'Trilha concluída' : `${completedCount} de ${selectedTrack.steps.length} etapas concluídas`}</strong><span>{progressPercent}%</span></div><div className="learning-progress-meter"><span style={{ width: `${progressPercent}%` }} /></div><small>Plano: {selectedTrack.enrollment.weeklyHours} h/semana · Nível {levelLabels[selectedTrack.enrollment.currentLevel]}{selectedTrack.enrollment.goal ? ` · Objectivo: ${selectedTrack.enrollment.goal}` : ''}</small></div>}
+        {!selectedTrack.enrollment ? <form className="learning-start-form" onSubmit={(event) => void enroll(event)}><div className="learning-start-copy"><strong>Vamos ajustar o plano ao teu ritmo.</strong><p>O percurso mantém as mesmas etapas; estimamos a duração pelo tempo que podes dedicar.</p></div><div className="learning-start-fields"><label>Nível actual<select value={currentLevel} onChange={(event) => setCurrentLevel(event.target.value as TrackLevel)}>{Object.entries(levelLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label><label>Horas de estudo por semana<select value={weeklyHours} onChange={(event) => setWeeklyHours(Number(event.target.value))}>{[1, 2, 3, 4, 6, 8, 10].map((hours) => <option key={hours} value={hours}>{hours} {hours === 1 ? 'hora' : 'horas'}</option>)}</select></label><label className="learning-goal-field">O teu objectivo <span>Opcional</span><input maxLength={500} value={learningGoal} onChange={(event) => setLearningGoal(event.target.value)} placeholder="Ex.: criar o meu primeiro portfólio" /></label></div><div className="learning-start-footer"><small>Duração estimada: {Math.max(1, Math.ceil(selectedTrack.steps.reduce((sum, step) => sum + step.estimatedMinutes, 0) / (weeklyHours * 60)))} semanas</small><button className="learning-primary" disabled={busy === `enroll-${selectedTrack.id}`}>{busy === `enroll-${selectedTrack.id}` ? 'A iniciar…' : 'Começar trilha'} <ArrowRight size={16} /></button></div></form> : <div className="learning-progress-panel"><div><strong>{selectedTrack.enrollment.completedAt ? 'Trilha concluída' : `${completedCount} de ${selectedTrack.steps.length} etapas concluídas`}</strong><span>{progressPercent}%</span></div><div className="learning-progress-meter"><span style={{ width: `${progressPercent}%` }} /></div><small>O teu progresso fica guardado na tua conta. Plano: {selectedTrack.enrollment.weeklyHours} h/semana · Nível {levelLabels[selectedTrack.enrollment.currentLevel]}{selectedTrack.enrollment.goal ? ` · Objectivo: ${selectedTrack.enrollment.goal}` : ''}</small></div>}
 
         <div className="learning-steps">
           <div className="learning-section-title"><div><span className="welcome-kicker">O PERCURSO</span><h3>Etapas da trilha</h3></div><span>{selectedTrack.steps.length} etapas</span></div>
@@ -216,13 +246,19 @@ export default function LearningSection({ user, connectionState, onConnect, onOp
     </> : <>
       <section className="learning-level-strip"><span className="learning-level-strip-icon"><BookOpen size={18} /></span><p><strong>Aprende fazendo.</strong> Cada etapa tem um resultado concreto; os projectos práticos podem ser partilhados para receber feedback.</p></section>
       {learning?.recentXp.length ? <section className="learning-xp-history" aria-label="XP recente"><div className="learning-xp-history-heading"><span><Sparkles size={16} /> XP recente</span><small>As tuas últimas conquistas</small></div><div className="learning-xp-history-list">{learning.recentXp.map((entry) => <div className="learning-xp-history-item" key={entry.id}><span><strong>{entry.action === 'PROJECT_SUBMITTED' ? 'Projecto entregue' : 'Etapa concluída'}</strong><small>{new Date(entry.createdAt).toLocaleDateString('pt-AO', { day: 'numeric', month: 'short' })}</small></span><b>+{entry.points} XP</b></div>)}</div></section> : null}
-      {learning?.tracks.length ? <div className="learning-track-grid">{learning.tracks.map((track) => <article className="learning-track-card" key={track.id}>
+      <div className="learning-catalogue-filters"><div className="learning-filter-tabs" role="tablist" aria-label="Nível de aprendizagem">{(['BEGINNER', 'INTERMEDIATE', 'ADVANCED'] as TrackLevel[]).map((value) => <button type="button" role="tab" aria-selected={levelFilter === value} className={levelFilter === value ? 'is-active' : ''} key={value} onClick={() => setLevelFilter(value)}>{levelLabels[value]}</button>)}</div><div className="learning-filter-tabs learning-area-tabs" aria-label="Área de estudo"><button type="button" className={!categoryFilter ? 'is-active' : ''} onClick={() => setCategoryFilter('')}>Todas as áreas</button>{categories.map((category) => <button type="button" className={categoryFilter === category ? 'is-active' : ''} key={category} onClick={() => setCategoryFilter(category)}>{category}</button>)}</div></div>
+      {visibleTracks.length ? <div className="learning-track-grid">{visibleTracks.map((track) => <article className={`learning-track-card ${track.slug === 'logica-de-programacao-iniciante' ? 'learning-track-card-foundation' : ''}`} key={track.id}>
         <div className="learning-track-card-top"><span className="learning-track-icon"><BookOpen size={18} /></span><span className="learning-tags"><span>{track.category}</span>{!track.isPublished && <span className="learning-draft-tag">Rascunho</span>}</span></div>
+        {track.slug === 'logica-de-programacao-iniciante' && <span className="learning-foundation-label">PRIMEIRO PASSO RECOMENDADO</span>}
         <h2>{track.title}</h2><p>{track.description}</p>
         <div className="learning-track-card-meta"><span>{levelLabels[track.level]}</span><span><Clock3 size={13} /> {track.durationWeeks} semanas</span><span>{track.steps.length} etapas</span></div>
         {track.enrollment && <div className="learning-card-progress"><span>{track.enrollment.progress.length}/{track.steps.length} etapas</span><div><span style={{ width: `${track.steps.length ? Math.round((track.enrollment.progress.length / track.steps.length) * 100) : 0}%` }} /></div></div>}
         <button className="learning-card-action" onClick={() => setSelectedId(track.id)}>{track.enrollment ? 'Continuar trilha' : 'Ver percurso'} <ArrowRight size={15} /></button>
-      </article>)}</div> : <div className="learning-empty"><BookOpen size={22} /><strong>As trilhas estão a ser preparadas.</strong><span>Em breve vais encontrar percursos de Programação e Redes.</span></div>}
+      </article>)}</div> : <div className="learning-empty"><BookOpen size={22} /><strong>Estamos a preparar trilhas para este filtro.</strong><span>Experimenta outra área ou nível; o teu progresso fica guardado por conta.</span></div>}
+
+      {visibleResources.length > 0 && <section className="learning-resource-section"><div className="learning-section-title"><div><span className="welcome-kicker">BIBLIOTECA DA COMUNIDADE</span><h3>Materiais para continuar</h3></div><LibraryBig size={18} /></div><div className="learning-resource-grid">{visibleResources.map((resource) => <article className="learning-resource-card" key={resource.id}><span className="learning-resource-icon"><LibraryBig size={16} /></span><div><div className="learning-resource-card-tags"><span>{resource.category}</span>{resource.level && <span>{levelLabels[resource.level]}</span>}{!resource.isPublished && <span className="learning-draft-tag">Oculto</span>}</div><h4>{resource.title}</h4>{resource.author && <small>Por {resource.author}</small>}<p>{resource.description}</p><a href={resource.url} target="_blank" rel="noreferrer">Abrir material <ExternalLink size={13} /></a></div>{user.role === 'ADMIN' && <button className="learning-resource-visibility" onClick={() => void runAction(`resource-${resource.id}`, () => apiRequest(`/learning/resources/${resource.id}`, { method: 'PATCH', body: JSON.stringify({ isPublished: !resource.isPublished }) }))}>{resource.isPublished ? 'Ocultar' : 'Publicar'}</button>}</article>)}</div></section>}
+
+      {learning?.suggestedEvents.length ? <section className="learning-resource-section"><div className="learning-section-title"><div><span className="welcome-kicker">A APRENDER EM COMUNIDADE</span><h3>Eventos relacionados</h3></div><CalendarDays size={18} /></div><div className="learning-event-suggestions">{learning.suggestedEvents.map((event) => <article className="learning-event-suggestion" key={event.id}>{event.imageUrl && <img src={event.imageUrl} alt="" loading="lazy" />}<div><span>{event.category} · {new Date(event.startsAt).toLocaleDateString('pt-AO', { day: 'numeric', month: 'short' })}</span><h4>{event.title}</h4><p>{event.description}</p><small>{event.location || (event.meetingUrl ? 'Online' : 'Detalhes na página de actividades')}</small></div><button type="button" onClick={onOpenEvents}>Ver actividades <ArrowRight size={13} /></button></article>)}</div></section> : null}
 
       {user.role === 'ADMIN' && <details className="learning-admin-create"><summary><span><LockKeyhole size={16} /> Administração de trilhas</span><Plus size={16} /></summary>
         <form onSubmit={(event) => void saveTrack(event)}>
@@ -241,6 +277,7 @@ export default function LearningSection({ user, connectionState, onConnect, onOp
           <button className="learning-primary" disabled={busy === 'create-track'}>{busy === 'create-track' ? 'A criar…' : 'Guardar rascunho'}</button>
         </form>
       </details>}
+      {user.role === 'ADMIN' && <details className="learning-admin-create"><summary><span><LibraryBig size={16} /> Gerir biblioteca de aprendizagem</span><Plus size={16} /></summary><form onSubmit={(event) => void saveResource(event)}><div className="learning-admin-form-heading"><h2>Adicionar material</h2><p>Publica um e-book ou recurso recomendado. Usa um link que a comunidade possa abrir legalmente.</p></div><div className="learning-admin-fields"><label>Título<input required minLength={3} maxLength={160} value={resourceTitle} onChange={(event) => setResourceTitle(event.target.value)} /></label><label>Autor (opcional)<input maxLength={160} value={resourceAuthor} onChange={(event) => setResourceAuthor(event.target.value)} /></label><label>Área<input required minLength={2} maxLength={80} value={resourceCategory} onChange={(event) => setResourceCategory(event.target.value)} /></label><label>Nível<select value={resourceLevel} onChange={(event) => setResourceLevel(event.target.value as TrackLevel | '')}><option value="">Todos os níveis</option>{Object.entries(levelLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label></div><label className="learning-admin-description">Descrição<textarea required minLength={10} maxLength={1000} value={resourceDescription} onChange={(event) => setResourceDescription(event.target.value)} /></label><label className="learning-admin-description">Link do material<input required type="url" value={resourceUrl} onChange={(event) => setResourceUrl(event.target.value)} placeholder="https://…" /></label><button className="learning-primary" disabled={busy === 'create-resource'}>{busy === 'create-resource' ? 'A publicar…' : 'Publicar material'}</button></form></details>}
     </>}
   </section>
 }
