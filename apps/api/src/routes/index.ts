@@ -9,6 +9,7 @@ import { notificationRoutes } from '../modules/notifications/notification.routes
 import { connectionRoutes } from '../modules/connections/connection.routes.js'
 import { adminRoutes } from '../modules/admin/admin.routes.js'
 import { communityRoutes } from '../modules/communities/community.routes.js'
+import { learningRoutes } from '../modules/learning/learning.routes.js'
 
 export const apiRoutes = Router()
 apiRoutes.use('/health', healthRoutes)
@@ -21,3 +22,4 @@ apiRoutes.use('/notifications', notificationRoutes)
 apiRoutes.use('/connections', connectionRoutes)
 apiRoutes.use('/admin', adminRoutes)
 apiRoutes.use('/communities', communityRoutes)
+apiRoutes.use('/learning', learningRoutes)

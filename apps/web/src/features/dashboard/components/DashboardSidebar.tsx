@@ -1,4 +1,4 @@
-import { Bookmark, CalendarDays, CircleHelp, Code2, Home, LogOut, MessageCircle, Settings, ShieldCheck, UserRoundPlus, Users } from 'lucide-react'
+import { Bookmark, CalendarDays, CircleHelp, Code2, GraduationCap, Home, LogOut, MessageCircle, Settings, ShieldCheck, UserRoundPlus, Users } from 'lucide-react'
 import type { AuthUser } from '@windlab/shared'
 import type { Section } from '../dashboard.types'
 import { initials } from '../dashboard.utils'
@@ -7,7 +7,7 @@ import WindLabMark from '../../../components/WindLabMark'
 const navItems: { label: Section; icon: typeof Home }[] = [
   { label: 'Início', icon: Home }, { label: 'Comunidade', icon: MessageCircle },
   { label: 'Explorar membros', icon: Users }, { label: 'Ligações', icon: UserRoundPlus }, { label: 'Projectos', icon: Code2 },
-  { label: 'Actividades', icon: CalendarDays },
+  { label: 'Actividades', icon: CalendarDays }, { label: 'Aprendizagem', icon: GraduationCap },
 ]
 
 export default function DashboardSidebar({ user, photoUrl, active, mobileNav, logoutError, onSelect, onLogout, onCloseMobile }: {

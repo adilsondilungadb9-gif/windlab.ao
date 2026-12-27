@@ -12,6 +12,7 @@ import MemberDirectory from './components/MemberDirectory'
 import EventsSection from './components/EventsSection'
 import ConnectionsSection from './components/ConnectionsSection'
 import AdminPanel from './components/AdminPanel'
+import LearningSection from './components/LearningSection'
 import { useFeed } from './hooks/useFeed'
 import { useProjects } from './hooks/useProjects'
 import { useMembers } from './hooks/useMembers'
@@ -22,7 +23,7 @@ import { apiRequest } from '../../services/apiClient'
 
 function initialSection(): Section {
   const section = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('section')
-  const sections: Section[] = ['Início', 'Comunidade', 'Explorar membros', 'Ligações', 'Projectos', 'Actividades', 'Perfil', 'Administração', 'Guardados']
+  const sections: Section[] = ['Início', 'Comunidade', 'Explorar membros', 'Ligações', 'Projectos', 'Actividades', 'Aprendizagem', 'Perfil', 'Administração', 'Guardados']
   return sections.find((item) => item === section) ?? 'Início'
 }
 
@@ -75,7 +76,9 @@ function DashboardPage({ user, onLogout, onProfileUpdated }: { user: AuthUser; o
                   ? <MemberDirectory members={memberData.members} loading={memberData.loading} error={memberData.error} currentUsername={user.username} connectionError={connectionData.error} connectionSaving={connectionData.saving} connectionFor={connectionData.stateFor} onConnect={connectionData.sendRequest} onCancel={connectionData.remove} onOpenConnections={() => setActive('Ligações')} />
                   : active === 'Ligações'
                     ? <ConnectionsSection connections={connectionData.connections} loading={connectionData.loading} saving={connectionData.saving} error={connectionData.error} onDecide={connectionData.decide} onRemove={connectionData.remove} onExplore={() => setActive('Explorar membros')} />
-                    : <EventsSection user={user} events={eventData.events} loading={eventData.loading} saving={eventData.saving} error={eventData.error} onRegister={eventData.register} onCreate={eventData.create} onUpdate={eventData.update} onDelete={eventData.remove} />}
+                    : active === 'Aprendizagem'
+                      ? <LearningSection user={user} connectionState={connectionData.stateFor} onConnect={connectionData.sendRequest} onOpenConnections={() => setActive('Ligações')} connecting={connectionData.saving} />
+                      : <EventsSection user={user} events={eventData.events} loading={eventData.loading} saving={eventData.saving} error={eventData.error} onRegister={eventData.register} onCreate={eventData.create} onUpdate={eventData.update} onDelete={eventData.remove} />}
         </main>
         {(active === 'Início' || active === 'Comunidade') && <DashboardRightRail user={user} profile={profile} posts={feed.posts} members={memberData.members} onSelect={setActive} />}
       </div>

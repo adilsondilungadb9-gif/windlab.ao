@@ -1,4 +1,4 @@
-export type Section = 'Início' | 'Comunidade' | 'Explorar membros' | 'Ligações' | 'Projectos' | 'Actividades' | 'Perfil' | 'Administração' | 'Guardados'
+export type Section = 'Início' | 'Comunidade' | 'Explorar membros' | 'Ligações' | 'Projectos' | 'Actividades' | 'Aprendizagem' | 'Perfil' | 'Administração' | 'Guardados'
 
 export type Post = {
   id: string
