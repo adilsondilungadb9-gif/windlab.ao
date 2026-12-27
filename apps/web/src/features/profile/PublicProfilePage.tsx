@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import {
   ArrowLeft, BriefcaseBusiness, Code2, ExternalLink, Github, Heart,
   Instagram, Linkedin, Mail, MapPin, MessageCircle, Newspaper, ShieldCheck, Menu,
-  CalendarDays, Network, UserRound,
+  CalendarDays, GraduationCap, Network, UserRound,
 } from 'lucide-react'
 import type { AuthUser, MemberProfile, PublicProfilePerformance, PublicProfileProject } from '@windlab/shared'
 import { Check, Pencil, Plus, UserRoundPlus, X } from 'lucide-react'
@@ -19,6 +19,7 @@ type Relationship = { ownProfile: boolean; following: boolean; connection: 'CONN
 const emptyPerformance: PublicProfilePerformance = {
   postCount: 0, commentCount: 0, receivedReactions: 0, projectCount: 0,
   connectionCount: 0, contributionDays: [], latestPost: null, recentActivity: [], projects: [],
+  learning: { number: 1, title: 'Iniciante', totalXp: 0, progress: 0, nextLevel: { number: 2, title: 'Explorador', minXp: 100 }, activeTracks: 0, completedSteps: 0, submittedProjects: 0 },
 }
 
 const levelNames = {
@@ -255,6 +256,11 @@ export default function PublicProfilePage({ username, onLogout }: { username: st
                   <span><MessageCircle size={16} /><b>{profile.performance.commentCount}</b> Comentários</span>
                   <span><Heart size={16} /><b>{profile.performance.receivedReactions}</b> Gostos</span>
                   <span><Network size={16} /><b>{profile.performance.connectionCount}</b> Ligações</span>
+                </div>
+                <div className="member-profile-learning-summary">
+                  <div className="member-profile-learning-heading"><span className="member-profile-learning-icon"><GraduationCap size={17} /></span><span><small>Progresso de aprendizagem</small><strong>Nível {profile.performance.learning.number} · {profile.performance.learning.title}</strong></span><b>{profile.performance.learning.totalXp} XP</b></div>
+                  <div className="member-profile-learning-meter"><span style={{ width: `${profile.performance.learning.progress}%` }} /></div>
+                  <p>{profile.performance.learning.nextLevel ? `${profile.performance.learning.nextLevel.minXp - profile.performance.learning.totalXp} XP para ${profile.performance.learning.nextLevel.title}` : 'Nível máximo alcançado'} · {profile.performance.learning.completedSteps} etapas concluídas · {profile.performance.learning.submittedProjects} projectos entregues</p>
                 </div>
               </section>
             </aside>

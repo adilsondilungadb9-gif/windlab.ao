@@ -1,4 +1,4 @@
-import { Activity, ArrowRight, BadgeCheck, BriefcaseBusiness, Code2, Globe2, Github, Heart, Linkedin, Mail, MapPin, Users } from 'lucide-react'
+import { Activity, ArrowRight, BadgeCheck, BriefcaseBusiness, Code2, Globe2, Github, GraduationCap, Heart, Linkedin, Mail, MapPin, Users } from 'lucide-react'
 import type { AuthUser, MemberProfile, PublicProfilePerformance } from '@windlab/shared'
 import type { Post, Section } from '../dashboard.types'
 import { categoryLabels, initials, postTime } from '../dashboard.utils'
@@ -26,6 +26,7 @@ export default function DashboardRightRail({ user, profile, posts, members, onSe
         <span><BriefcaseBusiness size={13} /><b>{profile.performance.projectCount}</b><small>Projectos</small></span>
         <span><Users size={13} /><b>{profile.performance.connectionCount}</b><small>Ligações</small></span>
       </div>}
+      {profile?.performance.learning && <div className="profile-rail-learning"><GraduationCap size={15} /><span>Nível {profile.performance.learning.number} · {profile.performance.learning.title}</span><b>{profile.performance.learning.totalXp} XP</b></div>}
       <button className="profile-rail-view" onClick={() => openProfile(user.username)}>Ver perfil público <ArrowRight size={14} /></button>
       <div className="profile-quick-links" aria-label="Contactos e redes">
         {user.email && <a href={`mailto:${user.email}`} aria-label="Enviar email" title="Email"><Mail size={15} /></a>}

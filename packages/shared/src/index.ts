@@ -74,6 +74,16 @@ export type PublicProfilePerformance = {
   connectionCount: number
   followerCount?: number
   followingCount?: number
+  learning: {
+    number: number
+    title: string
+    totalXp: number
+    progress: number
+    nextLevel: { number: number; title: string; minXp: number } | null
+    activeTracks: number
+    completedSteps: number
+    submittedProjects: number
+  }
   contributionDays: { date: string; count: number }[]
   latestPost: PublicProfileActivity | null
   recentActivity: PublicProfileActivity[]

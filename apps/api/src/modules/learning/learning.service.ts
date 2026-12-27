@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { Prisma, prisma } from '@windlab/database'
 import { AppError } from '../../lib/AppError.js'
+import { invalidateReadCaches } from '../../lib/memory-cache.js'
 import type { createTrackSchema, enrollTrackSchema, submitLearningProjectSchema } from './learning.schemas.js'
 import type { z } from 'zod'
 
@@ -86,12 +87,14 @@ export async function setLearningTrackPublished(trackId: string, isPublished: bo
 export async function enrollInTrack(userId: string, trackId: string, input: z.infer<typeof enrollTrackSchema>) {
   const track = await prisma.learningTrack.findUnique({ where: { id: trackId }, select: { id: true, isPublished: true } })
   if (!track || !track.isPublished) throw new AppError(404, 'LEARNING_TRACK_NOT_FOUND', 'Esta trilha não está disponível.')
-  return prisma.learningEnrollment.upsert({
+  const enrollment = await prisma.learningEnrollment.upsert({
     where: { userId_trackId: { userId, trackId } },
     create: { userId, trackId, ...input, goal: input.goal || null },
     update: {},
     select: { id: true, startedAt: true, completedAt: true },
   })
+  invalidateReadCaches('profiles')
+  return enrollment
 }
 
 async function awardXp(tx: Prisma.TransactionClient, userId: string, action: 'STEP_COMPLETED' | 'PROJECT_SUBMITTED', sourceId: string, points: number) {
@@ -122,7 +125,7 @@ async function requirePreviousStepsCompleted(tx: Prisma.TransactionClient, enrol
 }
 
 export async function completeLearningStep(userId: string, stepId: string) {
-  return prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     const step = await tx.learningStep.findUnique({ where: { id: stepId }, include: { track: { select: { isPublished: true } } } })
     if (!step) throw new AppError(404, 'LEARNING_STEP_NOT_FOUND', 'A etapa não foi encontrada.')
     const enrollment = await tx.learningEnrollment.findUnique({ where: { userId_trackId: { userId, trackId: step.trackId } } })
@@ -138,10 +141,12 @@ export async function completeLearningStep(userId: string, stepId: string) {
     await completeStepWithinTransaction(tx, enrollment.id, step.trackId, stepId, userId)
     return { completed: true }
   })
+  invalidateReadCaches('profiles')
+  return result
 }
 
 export async function submitLearningProject(userId: string, stepId: string, input: z.infer<typeof submitLearningProjectSchema>) {
-  return prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     const step = await tx.learningStep.findUnique({ where: { id: stepId }, include: { track: { select: { id: true, title: true, isPublished: true } } } })
     if (!step) throw new AppError(404, 'LEARNING_STEP_NOT_FOUND', 'A etapa não foi encontrada.')
     const enrollment = await tx.learningEnrollment.findUnique({ where: { userId_trackId: { userId, trackId: step.trackId } } })
@@ -172,6 +177,8 @@ export async function submitLearningProject(userId: string, stepId: string, inpu
     if (step.projectRequired) await completeStepWithinTransaction(tx, enrollment.id, step.trackId, stepId, userId)
     return { submission: { ...submission, postId } }
   })
+  invalidateReadCaches('profiles')
+  return result
 }
 
 export async function listLearningPeers(userId: string, trackId: string) {

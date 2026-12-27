@@ -5,6 +5,7 @@ import { AppError } from '../../lib/AppError.js'
 import type { UpdateProfileInput } from './profile.schemas.js'
 import { deleteProfilePhotoIfManaged } from './profile-storage.service.js'
 import { resolveStorageMedia } from '../../lib/storage-media.js'
+import { learningLevel } from '../learning/learning.service.js'
 
 const profileInclude = {
   user: { select: { username: true, email: true, role: true, createdAt: true } },
@@ -53,7 +54,7 @@ async function loadGetPublicProfile(username: string) {
   const userId = profile.userId
   const since = new Date()
   since.setUTCDate(since.getUTCDate() - 364)
-  const [postCount, commentCount, receivedReactions, projectCount, sentConnections, receivedConnections, followerCount, followingCount, posts, comments, projects, contributionPosts, contributionComments, contributionProjects] = await Promise.all([
+  const [postCount, commentCount, receivedReactions, projectCount, sentConnections, receivedConnections, followerCount, followingCount, posts, comments, projects, contributionPosts, contributionComments, contributionProjects, xpAggregate, activeTracks, completedSteps, submittedProjects, contributionLearningSteps, contributionLearningProjects] = await Promise.all([
     prisma.post.count({ where: { authorId: userId } }),
     prisma.comment.count({ where: { authorId: userId } }),
     prisma.reaction.count({ where: { post: { authorId: userId } } }),
@@ -76,11 +77,25 @@ async function loadGetPublicProfile(username: string) {
     prisma.post.findMany({ where: { authorId: userId, createdAt: { gte: since } }, select: { createdAt: true } }),
     prisma.comment.findMany({ where: { authorId: userId, createdAt: { gte: since } }, select: { createdAt: true } }),
     prisma.project.findMany({ where: { ownerId: userId, createdAt: { gte: since } }, select: { createdAt: true } }),
+    prisma.xpEntry.aggregate({ where: { userId }, _sum: { points: true } }),
+    prisma.learningEnrollment.count({ where: { userId, completedAt: null } }),
+    prisma.learningProgress.count({ where: { enrollment: { userId } } }),
+    prisma.learningSubmission.count({ where: { enrollment: { userId } } }),
+    prisma.learningProgress.findMany({ where: { enrollment: { userId }, completedAt: { gte: since } }, select: { completedAt: true } }),
+    prisma.learningSubmission.findMany({ where: { enrollment: { userId }, submittedAt: { gte: since } }, select: { submittedAt: true } }),
   ])
   const coverUrls = await resolveStorageMedia(projects.map((project) => project.coverImageUrl))
   const contributionMap = new Map<string, number>()
   for (const item of [...contributionPosts, ...contributionComments, ...contributionProjects]) {
     const date = item.createdAt.toISOString().slice(0, 10)
+    contributionMap.set(date, (contributionMap.get(date) ?? 0) + 1)
+  }
+  for (const item of contributionLearningSteps) {
+    const date = item.completedAt.toISOString().slice(0, 10)
+    contributionMap.set(date, (contributionMap.get(date) ?? 0) + 1)
+  }
+  for (const item of contributionLearningProjects) {
+    const date = item.submittedAt.toISOString().slice(0, 10)
     contributionMap.set(date, (contributionMap.get(date) ?? 0) + 1)
   }
   const contributionDays = Array.from({ length: 365 }, (_, index) => {
@@ -118,6 +133,7 @@ async function loadGetPublicProfile(username: string) {
       connectionCount: sentConnections + receivedConnections,
       followerCount,
       followingCount,
+      learning: { ...learningLevel(xpAggregate._sum.points ?? 0), activeTracks, completedSteps, submittedProjects },
       contributionDays,
       latestPost,
       recentActivity,
