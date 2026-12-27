@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
-import { ArrowLeft, ArrowRight, BookOpen, Check, CircleAlert, Clock3, ExternalLink, GraduationCap, LockKeyhole, Plus, Rocket, UsersRound } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BookOpen, Check, CircleAlert, Clock3, ExternalLink, GraduationCap, LockKeyhole, Plus, Rocket, Sparkles, UsersRound } from 'lucide-react'
 import type { AuthUser } from '@windlab/shared'
 import { ApiRequestError, apiRequest } from '../../../services/apiClient'
 
@@ -15,7 +15,8 @@ type LearningTrack = {
   isPublished: boolean; enrolledCount: number; steps: LearningStep[]; enrollment: LearningEnrollment | null
 }
 type LevelSummary = { number: number; title: string; minXp: number; totalXp: number; progress: number; nextLevel: { number: number; title: string; minXp: number } | null }
-type LearningHome = { level: LevelSummary; tracks: LearningTrack[] }
+type RecentXp = { id: string; action: 'STEP_COMPLETED' | 'PROJECT_SUBMITTED'; points: number; createdAt: string }
+type LearningHome = { level: LevelSummary; tracks: LearningTrack[]; recentXp: RecentXp[] }
 type Peer = { id: string; username: string; fullName: string; photoUrl: string | null; professionalArea: string | null; completedSteps: number; difference: number }
 type TrackStepDraft = { title: string; description: string; outcome: string; estimatedMinutes: number; projectRequired: boolean }
 type ConnectionState = { type: 'RECEIVED' | 'PENDING' | 'CONNECTED' } | null
@@ -214,6 +215,7 @@ export default function LearningSection({ user, connectionState, onConnect, onOp
       </article>
     </> : <>
       <section className="learning-level-strip"><span className="learning-level-strip-icon"><BookOpen size={18} /></span><p><strong>Aprende fazendo.</strong> Cada etapa tem um resultado concreto; os projectos práticos podem ser partilhados para receber feedback.</p></section>
+      {learning?.recentXp.length ? <section className="learning-xp-history" aria-label="XP recente"><div className="learning-xp-history-heading"><span><Sparkles size={16} /> XP recente</span><small>As tuas últimas conquistas</small></div><div className="learning-xp-history-list">{learning.recentXp.map((entry) => <div className="learning-xp-history-item" key={entry.id}><span><strong>{entry.action === 'PROJECT_SUBMITTED' ? 'Projecto entregue' : 'Etapa concluída'}</strong><small>{new Date(entry.createdAt).toLocaleDateString('pt-AO', { day: 'numeric', month: 'short' })}</small></span><b>+{entry.points} XP</b></div>)}</div></section> : null}
       {learning?.tracks.length ? <div className="learning-track-grid">{learning.tracks.map((track) => <article className="learning-track-card" key={track.id}>
         <div className="learning-track-card-top"><span className="learning-track-icon"><BookOpen size={18} /></span><span className="learning-tags"><span>{track.category}</span>{!track.isPublished && <span className="learning-draft-tag">Rascunho</span>}</span></div>
         <h2>{track.title}</h2><p>{track.description}</p>

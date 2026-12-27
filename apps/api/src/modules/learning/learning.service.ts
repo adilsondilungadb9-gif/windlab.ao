@@ -26,7 +26,7 @@ export function learningLevel(totalXp: number) {
 }
 
 export async function getLearningHome(userId: string, includeDrafts: boolean) {
-  const [tracks, xp] = await Promise.all([
+  const [tracks, xp, recentXp] = await Promise.all([
     prisma.learningTrack.findMany({
       where: includeDrafts ? undefined : { OR: [{ isPublished: true }, { enrollments: { some: { userId } } }] },
       orderBy: [{ isPublished: 'desc' }, { createdAt: 'asc' }],
@@ -37,10 +37,17 @@ export async function getLearningHome(userId: string, includeDrafts: boolean) {
       },
     }),
     prisma.xpEntry.aggregate({ where: { userId }, _sum: { points: true } }),
+    prisma.xpEntry.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+      take: 5,
+      select: { id: true, action: true, points: true, createdAt: true },
+    }),
   ])
 
   return {
     level: learningLevel(xp._sum.points ?? 0),
+    recentXp,
     tracks: tracks.map(({ enrollments, _count, ...track }) => {
       const enrollment = enrollments[0] ?? null
       return {
